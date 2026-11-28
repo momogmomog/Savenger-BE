@@ -4,6 +4,7 @@ import static com.momo.savanger.api.util.QuerySpecificationUtils.getOrCreateJoin
 
 import com.momo.savanger.api.tag.Tag;
 import com.momo.savanger.api.tag.Tag_;
+import com.momo.savanger.api.transfer.transferTransaction.TransferTransaction_;
 import com.momo.savanger.api.util.BetweenQuery;
 import com.momo.savanger.api.util.BooleanUtils;
 import com.momo.savanger.api.util.QuerySpecifications;
@@ -32,6 +33,22 @@ public final class TransactionSpecifications {
     public static Specification<Transaction> noTransferTransaction() {
         return (root, query, criteriaBuilder) -> root.get(Transaction_.transferTransactionId)
                 .isNull();
+    }
+
+    public static Specification<Transaction> transferTransactionIdEquals(
+            final Long transferTransactionId) {
+        return QuerySpecifications.equalIfPresent(
+                Transaction_.transferTransactionId,
+                transferTransactionId
+        );
+    }
+
+    public static Specification<Transaction> transferIdEquals(final Long transferId) {
+        return QuerySpecifications.equalJoinIfPresent(
+                Transaction_.transferTransaction,
+                TransferTransaction_.transferId,
+                transferId
+        );
     }
 
     public static Specification<Transaction> betweenAmount(final BetweenQuery<BigDecimal> query) {

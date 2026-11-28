@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
+import com.momo.savanger.api.transaction.dto.TransactionSearchQuery;
 import com.momo.savanger.api.transfer.Transfer;
 import com.momo.savanger.api.transfer.TransferRepository;
 import com.momo.savanger.api.transfer.TransferService;
@@ -388,7 +389,9 @@ public class TransferControllerIt extends BaseControllerIt {
 
         super.getOK("/transfers/transactions/594",
                 jsonPath("$.transferTransactionId", is(594)),
-                jsonPath("$.transfer.id", is(234)));
+                jsonPath("$.transfer.id", is(234)),
+                jsonPath("$.sourceTransaction.transferTransactionId", is(594)),
+                jsonPath("$.receiverTransaction.transferTransactionId", is(594)));
     }
 
     @Test
@@ -451,6 +454,43 @@ public class TransferControllerIt extends BaseControllerIt {
                 jsonPath("fieldErrors.length()", is(1)),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"transferTransactionId\" && @.constraintName == \"CanAccessTransferTransaction\")]").exists()
+        );
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
+    public void testSearchTransactionsByTransferId_shouldReturnAllTransferExecutions()
+            throws Exception {
+        final CreateTransferTransactionDto dto = new CreateTransferTransactionDto();
+        dto.setTransferId(234L);
+        dto.setAmount(BigDecimal.TEN);
+        dto.setReceiverComment("second transfer in");
+        dto.setSourceComment("second transfer out");
+        dto.setSourceCategoryId(302L);
+        dto.setReceiverCategoryId(304L);
+
+        super.postOK(Endpoints.TRANSFER_TRANSACTIONS, dto);
+
+        final TransactionSearchQuery query = new TransactionSearchQuery();
+        query.setPage(new PageQuery(0, 10));
+        query.setSort(new SortQuery("id", SortDirection.ASC));
+        query.setBudgetId(1001L);
+        query.setTransferId(234L);
+
+        super.postOK(
+                Endpoints.TRANSACTIONS_SEARCH,
+                query,
+                jsonPath("$.content.length()", is(2)),
+                jsonPath("$.content[?(@.id == 204 && @.transferTransactionId == 594)]").exists(),
+                jsonPath("$.content[?(@.comment == 'second transfer out')]").exists()
+        );
+
+        query.setTransferId(235L);
+
+        super.postOK(
+                Endpoints.TRANSACTIONS_SEARCH,
+                query,
+                jsonPath("$.content.length()", is(0))
         );
     }
 

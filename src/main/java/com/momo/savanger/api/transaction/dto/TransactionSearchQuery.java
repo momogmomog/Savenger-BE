@@ -41,6 +41,10 @@ public class TransactionSearchQuery {
 
     private Long prepaymentId;
 
+    private Long transferTransactionId;
+
+    private Long transferId;
+
     private List<Long> categoryIds;
 
     private List<Long> userIds;
@@ -68,6 +72,8 @@ public class TransactionSearchQuery {
         query.setRevisionId(q.getRevisionId());
         query.setRecurringTransactionId(q.getRecurringTransactionId());
         query.setPrepaymentId(q.getPrepaymentId());
+        query.setTransferTransactionId(q.getTransferTransactionId());
+        query.setTransferId(q.getTransferId());
         query.setCategoryIds(q.getCategoryIds());
         query.setUserIds(q.getUserIds());
         query.setDebtId(q.getDebtId());

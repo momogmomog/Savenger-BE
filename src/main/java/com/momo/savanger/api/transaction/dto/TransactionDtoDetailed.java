@@ -38,6 +38,8 @@ public class TransactionDtoDetailed {
 
     private Long prepaymentId;
 
+    private Long transferTransactionId;
+
     private List<TagDto> tags;
 
     private CategoryDto category;

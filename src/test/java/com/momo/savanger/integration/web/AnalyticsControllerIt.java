@@ -2,6 +2,7 @@ package com.momo.savanger.integration.web;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.momo.savanger.api.transaction.TransactionService;
@@ -69,7 +70,8 @@ public class AnalyticsControllerIt extends BaseControllerIt {
                 jsonPath("$.items[0].expenses.transactions", hasSize(1)),
                 jsonPath("$.items[0].expenses.transactions[0].id", is(1004)),
                 jsonPath("$.items[0].expenses.transactions[0].amount", is(45.0)),
-                jsonPath("$.items[0].expenses.transactions[0].type", is("EXPENSE"))
+                jsonPath("$.items[0].expenses.transactions[0].type", is("EXPENSE")),
+                jsonPath("$.items[0].expenses.transactions[0].transferTransactionId", nullValue())
         );
     }
 
@@ -82,6 +84,7 @@ public class AnalyticsControllerIt extends BaseControllerIt {
         expenseMultiTag.setAmount(BigDecimal.valueOf(30.00));
         expenseMultiTag.setBudgetId(1001L);
         expenseMultiTag.setCategoryId(1001L);
+        expenseMultiTag.setTransferTransactionId(5001L);
         expenseMultiTag.setTagIds(List.of(1001L, 1003L));
         this.transactionService.create(expenseMultiTag, 1L);
 
@@ -107,6 +110,21 @@ public class AnalyticsControllerIt extends BaseControllerIt {
                 jsonPath("$.expensesCount", is(1)),
                 jsonPath("$.totalCount", is(2)),
                 jsonPath("$.items", hasSize(2))
+        );
+
+        query.setTransferTransactionId(5001L);
+
+        super.postOK(
+                Endpoints.ANALYTICS_TAGS,
+                query,
+                jsonPath("$.incomesSum", is(0)),
+                jsonPath("$.expensesSum", is(30.0)),
+                jsonPath("$.total", is(-30.0)),
+                jsonPath("$.incomesCount", is(0)),
+                jsonPath("$.expensesCount", is(1)),
+                jsonPath("$.totalCount", is(1)),
+                jsonPath("$.items", hasSize(2)),
+                jsonPath("$.items[0].expenses.transactions[0].transferTransactionId", is(5001))
         );
     }
 

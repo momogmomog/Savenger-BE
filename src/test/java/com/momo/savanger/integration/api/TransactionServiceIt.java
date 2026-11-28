@@ -150,6 +150,7 @@ public class TransactionServiceIt {
         assertEquals(user.getId(), transaction.getUserId());
         assertNull(transaction.getRevisionId());
         assertNull(transaction.getRecurringTransactionId());
+        assertNull(transaction.getTransferTransactionId());
     }
 
     @Test
@@ -177,6 +178,7 @@ public class TransactionServiceIt {
         assertEquals(1001L, transaction.getCategoryId());
         assertEquals(1001L, transaction.getRevisionId());
         assertEquals(9001L, transaction.getRecurringTransactionId());
+        assertEquals(5001L, transaction.getTransferTransactionId());
     }
 
     @Test
@@ -250,6 +252,7 @@ public class TransactionServiceIt {
 
         query.setRevisionId(1001L);
         query.setRecurringTransactionId(9001L);
+        query.setTransferTransactionId(5001L);
 
         // Search by budgetId, Type and comment
         query.setComment("Hrana");
@@ -305,6 +308,7 @@ public class TransactionServiceIt {
         assertEquals(0, transactions.getTotalElements());
 
         query.setRecurringTransactionId(null);
+        query.setTransferTransactionId(null);
 
         transactions = this.transactionService.searchTransactions(query, user);
 
@@ -682,6 +686,14 @@ public class TransactionServiceIt {
         assertEquals(1001L, sourceTransaction.getBudgetId());
         assertEquals("This is a test", sourceTransaction.getComment());
         assertEquals("Simcho", receiverTransaction.getComment());
+        assertEquals(
+                transferTransaction.getTransferTransactionId(),
+                receiverTransaction.getTransferTransactionId()
+        );
+        assertEquals(
+                transferTransaction.getTransferTransactionId(),
+                sourceTransaction.getTransferTransactionId()
+        );
 
     }
 
@@ -695,7 +707,9 @@ public class TransactionServiceIt {
 
         assertNotNull(pair);
         assertEquals(206L, pair.getSourceTransaction().getId());
+        assertEquals(594L, pair.getSourceTransaction().getTransferTransactionId());
         assertEquals(205L, pair.getReceiverTransaction().getId());
+        assertEquals(594L, pair.getReceiverTransaction().getTransferTransactionId());
     }
 
     @Test

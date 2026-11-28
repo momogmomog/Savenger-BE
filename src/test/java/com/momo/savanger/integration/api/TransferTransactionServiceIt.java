@@ -144,6 +144,7 @@ public class TransferTransactionServiceIt {
         );
         assertEquals(1002, receiverTransaction.getBudgetId());
         assertEquals(303L, receiverTransaction.getCategoryId());
+        assertEquals(594L, receiverTransaction.getTransferTransactionId());
 
         assertEquals(TransactionType.EXPENSE, sourceTransaction.getType());
         assertEquals(BigDecimal.valueOf(50).setScale(2, RoundingMode.HALF_DOWN)
@@ -151,6 +152,7 @@ public class TransferTransactionServiceIt {
         );
         assertEquals(1001, sourceTransaction.getBudgetId());
         assertEquals(302L, sourceTransaction.getCategoryId());
+        assertEquals(594L, sourceTransaction.getTransferTransactionId());
 
     }
 

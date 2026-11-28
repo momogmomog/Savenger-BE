@@ -36,5 +36,7 @@ public class TransactionSearchResponseDto {
 
     private Long prepaymentId;
 
+    private Long transferTransactionId;
+
     private List<TagDto> tags;
 }

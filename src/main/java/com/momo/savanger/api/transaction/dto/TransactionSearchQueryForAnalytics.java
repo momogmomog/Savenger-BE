@@ -38,6 +38,10 @@ public class TransactionSearchQueryForAnalytics {
 
     private Long prepaymentId;
 
+    private Long transferTransactionId;
+
+    private Long transferId;
+
     private Boolean revised;
 
     private Boolean noDebtTransactions;

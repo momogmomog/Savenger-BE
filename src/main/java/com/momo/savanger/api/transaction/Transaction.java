@@ -3,13 +3,16 @@ package com.momo.savanger.api.transaction;
 import com.momo.savanger.api.budget.Budget;
 import com.momo.savanger.api.category.Category;
 import com.momo.savanger.api.tag.Tag;
+import com.momo.savanger.api.transfer.transferTransaction.TransferTransaction;
 import com.momo.savanger.api.user.User;
 import com.momo.savanger.constants.EntityGraphs;
 import jakarta.persistence.Column;
+import jakarta.persistence.ConstraintMode;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -81,6 +84,16 @@ public class Transaction {
     private Long prepaymentId;
 
     private Long transferTransactionId;
+
+    @Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = "transferTransactionId",
+            insertable = false,
+            updatable = false,
+            foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT)
+    )
+    private TransferTransaction transferTransaction;
 
     private Long revisionId;
 
