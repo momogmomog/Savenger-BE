@@ -315,7 +315,11 @@ public class TransactionServiceImpl implements TransactionService {
                 .and(TransactionSpecifications.betweenDate(query.getDateCreated()))
                 .and(TransactionSpecifications.categoryIdContains(query.getCategoryIds()))
                 .and(TransactionSpecifications.typeEquals(query.getType()))
-                .and(TransactionSpecifications.maybeRevised(query.getRevised()))
+                .and(TransactionSpecifications.maybeRevised(
+                        query.getRevisionId() != null && query.getRevised() == null
+                                ? Boolean.TRUE
+                                : query.getRevised()
+                ))
                 .and(TransactionSpecifications.revisionIdEquals(query.getRevisionId()))
                 .and(TransactionSpecifications.recurringTransactionIdEquals(
                         query.getRecurringTransactionId())

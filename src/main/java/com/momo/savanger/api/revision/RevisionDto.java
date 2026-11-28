@@ -25,6 +25,8 @@ public class RevisionDto {
 
     private BigDecimal debtReceivedAmount;
 
+    private BigDecimal prepaymentsAmount;
+
     private BigDecimal compensationAmount;
 
     private Boolean autoRevise;

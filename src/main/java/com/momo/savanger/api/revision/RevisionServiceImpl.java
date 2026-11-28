@@ -3,14 +3,15 @@ package com.momo.savanger.api.revision;
 import com.momo.savanger.api.budget.Budget;
 import com.momo.savanger.api.budget.BudgetService;
 import com.momo.savanger.api.budget.dto.BudgetStatistics;
-import com.momo.savanger.api.prepayment.PrepaymentService;
 import com.momo.savanger.api.transaction.TransactionService;
 import com.momo.savanger.error.ApiErrorCode;
 import com.momo.savanger.error.ApiException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,12 +27,15 @@ public class RevisionServiceImpl implements RevisionService {
 
     private final TransactionService transactionService;
 
-    private final PrepaymentService prepaymentService;
-
     @Override
     public Revision findById(Long id) {
         return this.revisionRepository.findById(id).orElseThrow(() ->
                 ApiException.with(ApiErrorCode.ERR_0012));
+    }
+
+    @Override
+    public Optional<Revision> findByIdIfExists(Long id) {
+        return this.revisionRepository.findById(id);
     }
 
     @Override
@@ -53,7 +57,7 @@ public class RevisionServiceImpl implements RevisionService {
         revision.setBudgetStartDate(budget.getDateStarted());
 
         if (dto.getBalance() != null) {
-            if (!Objects.equals(revision.getBalance(), statistics.getBalance())) {
+            if (revision.getBalance().compareTo(statistics.getBalance()) != 0) {
                 final BigDecimal compensationAmount = dto.getBalance()
                         .subtract(statistics.getBalance());
                 this.transactionService.createCompensationTransaction(
@@ -69,14 +73,11 @@ public class RevisionServiceImpl implements RevisionService {
             revision.setBalance(statistics.getBalance());
         }
 
-        // TODO: Save remaining prepayment data here too
-        final BigDecimal prepaymentsAmount = this.prepaymentService
-                .getRemainingPrepaymentAmountSumByBudgetId(budget.getId());
-
         revision.setEarningsAmount(statistics.getEarningsAmount());
         revision.setExpensesAmount(statistics.getExpensesAmount());
         revision.setDebtLendedAmount(statistics.getDebtLendedAmount());
         revision.setDebtReceivedAmount(statistics.getDebtReceivedAmount());
+        revision.setPrepaymentsAmount(statistics.getPrepaymentsAmount());
 
         this.revisionRepository.saveAndFlush(revision);
 
@@ -85,5 +86,22 @@ public class RevisionServiceImpl implements RevisionService {
         this.transactionService.reviseTransactions(dto.getBudgetId(), revision.getId());
 
         return this.findById(revision.getId());
+    }
+
+    @Override
+    public Page<Revision> search(RevisionQuery query) {
+        final Specification<Revision> spec = RevisionSpecifications
+                .sort(query.getSort())
+                .and(RevisionSpecifications.budgetIdEquals(query.getBudgetId()))
+                .and(RevisionSpecifications.betweenRevisionDate(query.getRevisionDate()))
+                .and(RevisionSpecifications.betweenBudgetStartDate(query.getBudgetStartDate()))
+                .and(RevisionSpecifications.isAutoRevise(query.getAutoRevise()))
+                .and(RevisionSpecifications.maybeContainsComment(query.getComment()));
+
+        return this.revisionRepository.findAll(
+                spec,
+                query.getPage(),
+                null
+        );
     }
 }

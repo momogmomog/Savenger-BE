@@ -45,6 +45,8 @@ public class Revision {
 
     private BigDecimal debtReceivedAmount;
 
+    private BigDecimal prepaymentsAmount;
+
     private BigDecimal compensationAmount;
 
     @Column(nullable = false)

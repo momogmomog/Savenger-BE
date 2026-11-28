@@ -1,13 +1,16 @@
 package com.momo.savanger.api.util;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Tuple;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Selection;
 import jakarta.persistence.metamodel.SingularAttribute;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -86,20 +89,30 @@ public class SpecificationExecutorImpl<T, ID> implements SpecificationExecutor<T
     protected Page<ID> selectIdFindAll(Specification<T> specification, PageQuery pageQuery) {
         final CriteriaBuilder criteriaBuilder = this.entityManager.getCriteriaBuilder();
 
-        final CriteriaQuery<ID> query = criteriaBuilder.createQuery(this.entityIdType);
+        final CriteriaQuery<Tuple> query = criteriaBuilder.createTupleQuery();
         final Root<T> root = query.from(this.entityType);
 
-        query.select(root.get(this.entityIdField));
         query.where(specification.toPredicate(root, query, criteriaBuilder));
 
-        // Remove if failing
-        query.distinct(true);
+        final List<Selection<?>> selections = new ArrayList<>();
+        selections.add(root.get(this.entityIdField));
 
-        final TypedQuery<ID> typedQuery = this.entityManager.createQuery(query)
+        if (!root.getJoins().isEmpty()) {
+            query.distinct(true);
+            for (Order order : query.getOrderList()) {
+                selections.add(order.getExpression());
+            }
+        }
+
+        query.multiselect(selections);
+
+        final TypedQuery<Tuple> typedQuery = this.entityManager.createQuery(query)
                 .setMaxResults(pageQuery.getPageSize())
                 .setFirstResult(pageQuery.getPageNumber() * pageQuery.getPageSize());
 
-        final List<ID> resultList = typedQuery.getResultList();
+        final List<ID> resultList = typedQuery.getResultList().stream()
+                .map(tuple -> tuple.get(0, this.entityIdType))
+                .toList();
 
         final Long count;
         if (pageQuery.getPageNumber() > 0 || resultList.size() == pageQuery.getPageSize()) {

@@ -149,4 +149,43 @@ public class AnalyticsControllerIt extends BaseControllerIt {
                 jsonPath("$.items", hasSize(0))
         );
     }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
+    public void testGetCategoriesSpendingBreakdown_byRevisionIdWithoutDate_shouldDefaultRevisedTrue()
+            throws Exception {
+        final TransactionSearchQueryForAnalytics query = new TransactionSearchQueryForAnalytics();
+        query.setBudgetId(1001L);
+        query.setRevisionId(1001L);
+
+        super.postOK(
+                Endpoints.ANALYTICS_CATEGORIES,
+                query,
+                jsonPath("$.incomesSum", is(123.32)),
+                jsonPath("$.expensesSum", is(0)),
+                jsonPath("$.total", is(123.32)),
+                jsonPath("$.incomesCount", is(2)),
+                jsonPath("$.expensesCount", is(0)),
+                jsonPath("$.totalCount", is(2)),
+                jsonPath("$.items", hasSize(1)),
+                jsonPath("$.items[0].category.id", is(1001))
+        );
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
+    public void testGetCategoriesSpendingBreakdown_revisedTrueWithoutDateAndWithoutRevisionId_shouldFail()
+            throws Exception {
+        final TransactionSearchQueryForAnalytics query = new TransactionSearchQueryForAnalytics();
+        query.setBudgetId(1001L);
+        query.setRevised(true);
+
+        super.post(
+                Endpoints.ANALYTICS_CATEGORIES,
+                query,
+                org.springframework.http.HttpStatus.BAD_REQUEST,
+                jsonPath("fieldErrors.length()", is(1)),
+                jsonPath("fieldErrors.[?(@.field == \"dateCreated\")]").exists()
+        );
+    }
 }

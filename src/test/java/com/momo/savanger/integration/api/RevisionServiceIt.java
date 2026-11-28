@@ -157,6 +157,20 @@ public class RevisionServiceIt {
                 revision.getEarningsAmount().setScale(2, RoundingMode.HALF_DOWN));
         assertEquals(BigDecimal.valueOf(45.00).setScale(2, RoundingMode.HALF_DOWN),
                 revision.getExpensesAmount().setScale(2, RoundingMode.HALF_DOWN));
+        assertEquals(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_DOWN),
+                revision.getPrepaymentsAmount().setScale(2, RoundingMode.HALF_DOWN));
+        assertNull(revision.getCompensationAmount());
+    }
+
+    @Test
+    public void testCreate_sameBalanceDifferentScale_shouldNotCreateCompensation() {
+        CreateRevisionDto dto = new CreateRevisionDto();
+        dto.setBudgetId(1001L);
+        dto.setBalance(new BigDecimal("518"));
+
+        Revision revision = this.revisionService.create(dto);
+
+        assertEquals(0, BigDecimal.valueOf(518).compareTo(revision.getBalance()));
         assertNull(revision.getCompensationAmount());
     }
 
