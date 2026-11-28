@@ -208,14 +208,14 @@ public class RevisionServiceIt {
         query.setSort(sortQuery);
         query.setPage(pageQuery);
         query.setBudgetId(dto.getBudgetId());
-        query.setRevisionId(1001L);
+        query.setRevisionId(7001L);
 
         Page<Transaction> revisedTransactions = this.transactionService.searchTransactions(query,
                 user);
 
         assertEquals(2, revisedTransactions.getTotalElements());
-        assertEquals(1001, revisedTransactions.getContent().getFirst().getRevisionId());
-        assertEquals(1001, revisedTransactions.getContent().get(1).getRevisionId());
+        assertEquals(7001, revisedTransactions.getContent().getFirst().getRevisionId());
+        assertEquals(7001, revisedTransactions.getContent().get(1).getRevisionId());
 
         Revision revision = this.revisionService.create(dto);
 
@@ -234,9 +234,9 @@ public class RevisionServiceIt {
 
     @Test
     public void testFindById_validId_shouldReturnRevision() {
-        Revision revision = this.revisionService.findById(1001L);
+        Revision revision = this.revisionService.findById(7001L);
 
-        assertEquals(1001L, revision.getId());
+        assertEquals(7001L, revision.getId());
     }
 
     @Test

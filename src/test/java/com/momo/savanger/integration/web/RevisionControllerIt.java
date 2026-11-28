@@ -106,11 +106,11 @@ public class RevisionControllerIt extends BaseControllerIt {
     @Test
     @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testGetRevision_validId_shouldReturnRevision() throws Exception {
-        super.pathVariables.add(1001L);
+        super.pathVariables.add(7001L);
 
         super.getOK(
                 Endpoints.REVISION,
-                jsonPath("$.id", is(1001)),
+                jsonPath("$.id", is(7001)),
                 jsonPath("$.budgetId", is(1001)),
                 jsonPath("$.balance", is(32.32)),
                 jsonPath("$.expensesAmount", is(12.21)),
@@ -122,7 +122,7 @@ public class RevisionControllerIt extends BaseControllerIt {
     @Test
     @WithLocalMockedUser(username = Constants.SECOND_USER_USERNAME)
     public void testGetRevision_unauthorizedUser_shouldReturnBadRequest() throws Exception {
-        super.pathVariables.add(1001L);
+        super.pathVariables.add(7001L);
 
         super.get(
                 Endpoints.REVISION,
@@ -153,7 +153,7 @@ public class RevisionControllerIt extends BaseControllerIt {
                 Endpoints.REVISIONS_SEARCH,
                 query,
                 jsonPath("$.content", hasSize(1)),
-                jsonPath("$.content[0].id", is(1001)),
+                jsonPath("$.content[0].id", is(7001)),
                 jsonPath("$.content[0].budgetId", is(1001)),
                 jsonPath("$.page.totalElements", is(1))
         );
@@ -172,7 +172,7 @@ public class RevisionControllerIt extends BaseControllerIt {
                 Endpoints.REVISIONS_SEARCH,
                 query,
                 jsonPath("$.content", hasSize(1)),
-                jsonPath("$.content[0].id", is(1001))
+                jsonPath("$.content[0].id", is(7001))
         );
 
         query.setComment("non-matching");

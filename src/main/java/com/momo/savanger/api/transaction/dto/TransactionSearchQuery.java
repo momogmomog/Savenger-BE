@@ -68,11 +68,7 @@ public class TransactionSearchQuery {
         query.setAmount(q.getAmount());
         query.setDateCreated(q.getDateCreated());
         query.setComment(q.getComment());
-        query.setRevised(
-                q.getRevisionId() != null && q.getRevised() == null
-                        ? Boolean.TRUE
-                        : q.getRevised()
-        );
+        query.setRevised(q.getRevised());
         query.setRevisionId(q.getRevisionId());
         query.setRecurringTransactionId(q.getRecurringTransactionId());
         query.setPrepaymentId(q.getPrepaymentId());

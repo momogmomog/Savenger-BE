@@ -156,7 +156,7 @@ public class AnalyticsControllerIt extends BaseControllerIt {
             throws Exception {
         final TransactionSearchQueryForAnalytics query = new TransactionSearchQueryForAnalytics();
         query.setBudgetId(1001L);
-        query.setRevisionId(1001L);
+        query.setRevisionId(7001L);
 
         super.postOK(
                 Endpoints.ANALYTICS_CATEGORIES,
