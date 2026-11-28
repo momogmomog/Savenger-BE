@@ -321,6 +321,9 @@ public class TransactionServiceImpl implements TransactionService {
                         query.getRecurringTransactionId())
                 )
                 .and(TransactionSpecifications.prepaymentIdEquals(query.getPrepaymentId()))
+                .and(TransactionSpecifications.transferTransactionIdEquals(
+                        query.getTransferTransactionId())
+                )
                 .and(TransactionSpecifications.userIdContains(query.getUserIds()))
                 .and(TransactionSpecifications.debtIdEquals(query.getDebtId()))
                 .and(TransactionSpecifications.noDebtTransactions(query.getNoDebtTransactions()))

@@ -34,6 +34,14 @@ public final class TransactionSpecifications {
                 .isNull();
     }
 
+    public static Specification<Transaction> transferTransactionIdEquals(
+            final Long transferTransactionId) {
+        return QuerySpecifications.equalIfPresent(
+                Transaction_.transferTransactionId,
+                transferTransactionId
+        );
+    }
+
     public static Specification<Transaction> betweenAmount(final BetweenQuery<BigDecimal> query) {
         return QuerySpecifications.between(Transaction_.amount, query);
     }

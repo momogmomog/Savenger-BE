@@ -172,6 +172,7 @@ public class TransactionControllerIt extends BaseControllerIt {
         query.setUserIds(List.of(1L));
         query.setType(TransactionType.INCOME);
         query.setRecurringTransactionId(9001L);
+        query.setTransferTransactionId(5001L);
 
         super.postOK(
                 Endpoints.TRANSACTIONS_SEARCH,
@@ -179,7 +180,8 @@ public class TransactionControllerIt extends BaseControllerIt {
                 jsonPath("$.content.length()", is(1)),
                 jsonPath("$.content[0].id", is(1001)),
                 jsonPath("$.content[0].revisionId", is(1001)),
-                jsonPath("$.content[0].recurringTransactionId", is(9001))
+                jsonPath("$.content[0].recurringTransactionId", is(9001)),
+                jsonPath("$.content[0].transferTransactionId", is(5001))
         );
     }
 
@@ -389,6 +391,7 @@ public class TransactionControllerIt extends BaseControllerIt {
                 jsonPath("budgetId", is(1001)),
                 jsonPath("revisionId", is(1001)),
                 jsonPath("recurringTransactionId", is(9001)),
+                jsonPath("transferTransactionId", is(5001)),
                 jsonPath("tags.length()", is(1)),
                 jsonPath("tags[0].tagName", is("DM")),
                 jsonPath("category.categoryName", is("Home")),

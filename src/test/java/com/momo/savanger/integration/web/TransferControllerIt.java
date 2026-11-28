@@ -388,7 +388,9 @@ public class TransferControllerIt extends BaseControllerIt {
 
         super.getOK("/transfers/transactions/594",
                 jsonPath("$.transferTransactionId", is(594)),
-                jsonPath("$.transfer.id", is(234)));
+                jsonPath("$.transfer.id", is(234)),
+                jsonPath("$.sourceTransaction.transferTransactionId", is(594)),
+                jsonPath("$.receiverTransaction.transferTransactionId", is(594)));
     }
 
     @Test

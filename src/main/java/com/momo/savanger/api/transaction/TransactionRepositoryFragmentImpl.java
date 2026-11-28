@@ -78,7 +78,8 @@ public class TransactionRepositoryFragmentImpl extends
                 cb.isNotNull(root.get(Transaction_.revisionId)),
                 root.get(Transaction_.recurringTransactionId),
                 root.get(Transaction_.prepaymentId),
-                root.get(Transaction_.debtId)
+                root.get(Transaction_.debtId),
+                root.get(Transaction_.transferTransactionId)
         ));
 
         final List<TransactionBasicDto> transactions = entityManager.createQuery(query)

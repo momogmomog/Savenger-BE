@@ -12,6 +12,7 @@ public record TransactionBasicDto(
         Boolean revised,
         Long recurringTransactionId,
         Long prepaymentId,
-        Long debtId) {
+        Long debtId,
+        Long transferTransactionId) {
 
 }

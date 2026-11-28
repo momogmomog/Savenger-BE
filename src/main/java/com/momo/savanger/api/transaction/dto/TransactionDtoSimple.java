@@ -34,4 +34,6 @@ public class TransactionDtoSimple {
 
     private Long prepaymentId;
 
+    private Long transferTransactionId;
+
 }
