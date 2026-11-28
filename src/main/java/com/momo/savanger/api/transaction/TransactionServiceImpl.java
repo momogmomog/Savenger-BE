@@ -324,6 +324,7 @@ public class TransactionServiceImpl implements TransactionService {
                 .and(TransactionSpecifications.transferTransactionIdEquals(
                         query.getTransferTransactionId())
                 )
+                .and(TransactionSpecifications.transferIdEquals(query.getTransferId()))
                 .and(TransactionSpecifications.userIdContains(query.getUserIds()))
                 .and(TransactionSpecifications.debtIdEquals(query.getDebtId()))
                 .and(TransactionSpecifications.noDebtTransactions(query.getNoDebtTransactions()))

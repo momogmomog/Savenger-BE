@@ -38,6 +38,28 @@ public final class QuerySpecifications {
         return cb.equal(field, value);
     }
 
+    public static <T, J, V> Specification<T> equalJoin(
+            SingularAttribute<T, J> join,
+            SingularAttribute<J, V> attr,
+            V value) {
+        return (root, query, criteriaBuilder) -> equal(
+                getOrCreateJoin(root, join).get(attr),
+                value,
+                criteriaBuilder
+        );
+    }
+
+    public static <T, J, V> Specification<T> equalJoinIfPresent(
+            SingularAttribute<T, J> join,
+            SingularAttribute<J, V> attr,
+            V value) {
+        if (value == null) {
+            return Specification.where(null);
+        }
+
+        return equalJoin(join, attr, value);
+    }
+
     public static <T, V> Specification<T> inIfPresent(SingularAttribute<T, V> attribute,
             Collection<V> values) {
         if (CollectionUtils.isEmpty(values)) {

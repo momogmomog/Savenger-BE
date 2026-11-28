@@ -4,6 +4,7 @@ import static com.momo.savanger.api.util.QuerySpecificationUtils.getOrCreateJoin
 
 import com.momo.savanger.api.tag.Tag;
 import com.momo.savanger.api.tag.Tag_;
+import com.momo.savanger.api.transfer.transferTransaction.TransferTransaction_;
 import com.momo.savanger.api.util.BetweenQuery;
 import com.momo.savanger.api.util.BooleanUtils;
 import com.momo.savanger.api.util.QuerySpecifications;
@@ -39,6 +40,14 @@ public final class TransactionSpecifications {
         return QuerySpecifications.equalIfPresent(
                 Transaction_.transferTransactionId,
                 transferTransactionId
+        );
+    }
+
+    public static Specification<Transaction> transferIdEquals(final Long transferId) {
+        return QuerySpecifications.equalJoinIfPresent(
+                Transaction_.transferTransaction,
+                TransferTransaction_.transferId,
+                transferId
         );
     }
 
