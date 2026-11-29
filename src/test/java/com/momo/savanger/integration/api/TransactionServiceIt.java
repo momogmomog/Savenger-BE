@@ -176,7 +176,7 @@ public class TransactionServiceIt {
         assertEquals(TransactionType.INCOME, transaction.getType());
         assertEquals(1001L, transaction.getBudgetId());
         assertEquals(1001L, transaction.getCategoryId());
-        assertEquals(1001L, transaction.getRevisionId());
+        assertEquals(7001L, transaction.getRevisionId());
         assertEquals(9001L, transaction.getRecurringTransactionId());
         assertEquals(5001L, transaction.getTransferTransactionId());
     }
@@ -250,7 +250,7 @@ public class TransactionServiceIt {
         assertEquals(1001L, transactions.getContent().getFirst().getId());
         assertEquals(1002L, transactions.getContent().get(1).getId());
 
-        query.setRevisionId(1001L);
+        query.setRevisionId(7001L);
         query.setRecurringTransactionId(9001L);
         query.setTransferTransactionId(5001L);
 
@@ -297,7 +297,7 @@ public class TransactionServiceIt {
         assertEquals(1002L, transactions.getContent().getFirst().getId());
 
         // Search by budgetId, type, amount, date and categoryId
-        this.transactionService.reviseTransactions(1001L, 1001L);
+        this.transactionService.reviseTransactions(1001L, 7001L);
 
         query.setCategoryIds(List.of(1002L));
         amount = new BetweenQuery<>(BigDecimal.ZERO, BigDecimal.valueOf(600));

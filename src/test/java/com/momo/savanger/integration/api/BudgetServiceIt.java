@@ -402,7 +402,7 @@ public class BudgetServiceIt {
     @Transactional
     public void testUpdateBudgetAfterRevision_shouldUpdateBudget() {
 
-        Revision revision = this.revisionService.findById(1001L);
+        Revision revision = this.revisionService.findById(7001L);
 
         this.budgetService.updateBudgetAfterRevision(revision.getBudgetId(), revision);
 

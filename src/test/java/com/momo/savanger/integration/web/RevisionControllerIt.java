@@ -1,11 +1,16 @@
 package com.momo.savanger.integration.web;
 
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.momo.savanger.api.revision.CreateRevisionDto;
+import com.momo.savanger.api.revision.RevisionQuery;
 import com.momo.savanger.api.revision.RevisionRepository;
+import com.momo.savanger.api.util.PageQuery;
+import com.momo.savanger.api.util.SortDirection;
+import com.momo.savanger.api.util.SortQuery;
 import com.momo.savanger.constants.Endpoints;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
@@ -95,6 +100,103 @@ public class RevisionControllerIt extends BaseControllerIt {
                 jsonPath("fieldErrors.length()", is(1)),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"comment\" && @.constraintName == \"Length\")]").exists()
+        );
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
+    public void testGetRevision_validId_shouldReturnRevision() throws Exception {
+        super.pathVariables.add(7001L);
+
+        super.getOK(
+                Endpoints.REVISION,
+                jsonPath("$.id", is(7001)),
+                jsonPath("$.budgetId", is(1001)),
+                jsonPath("$.balance", is(32.32)),
+                jsonPath("$.expensesAmount", is(12.21)),
+                jsonPath("$.earningsAmount", is(32.23)),
+                jsonPath("$.comment", is("budget hrana"))
+        );
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.SECOND_USER_USERNAME)
+    public void testGetRevision_unauthorizedUser_shouldReturnBadRequest() throws Exception {
+        super.pathVariables.add(7001L);
+
+        super.get(
+                Endpoints.REVISION,
+                HttpStatus.BAD_REQUEST
+        );
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
+    public void testGetRevision_nonExistentId_shouldReturnBadRequest() throws Exception {
+        super.pathVariables.add(99999L);
+
+        super.get(
+                Endpoints.REVISION,
+                HttpStatus.BAD_REQUEST
+        );
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
+    public void testSearchRevisions_validQuery_shouldReturnPagedRevisions() throws Exception {
+        final RevisionQuery query = new RevisionQuery();
+        query.setBudgetId(1001L);
+        query.setPage(new PageQuery(0, 10));
+        query.setSort(new SortQuery("revisionDate", SortDirection.DESC));
+
+        super.postOK(
+                Endpoints.REVISIONS_SEARCH,
+                query,
+                jsonPath("$.content", hasSize(1)),
+                jsonPath("$.content[0].id", is(7001)),
+                jsonPath("$.content[0].budgetId", is(1001)),
+                jsonPath("$.page.totalElements", is(1))
+        );
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
+    public void testSearchRevisions_withCommentFilter_shouldFilterResults() throws Exception {
+        final RevisionQuery query = new RevisionQuery();
+        query.setBudgetId(1001L);
+        query.setComment("hrana");
+        query.setPage(new PageQuery(0, 10));
+        query.setSort(new SortQuery("id", SortDirection.DESC));
+
+        super.postOK(
+                Endpoints.REVISIONS_SEARCH,
+                query,
+                jsonPath("$.content", hasSize(1)),
+                jsonPath("$.content[0].id", is(7001))
+        );
+
+        query.setComment("non-matching");
+
+        super.postOK(
+                Endpoints.REVISIONS_SEARCH,
+                query,
+                jsonPath("$.content", hasSize(0))
+        );
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.SECOND_USER_USERNAME)
+    public void testSearchRevisions_unauthorizedBudget_shouldFail() throws Exception {
+        final RevisionQuery query = new RevisionQuery();
+        query.setBudgetId(1001L);
+        query.setPage(new PageQuery(0, 10));
+        query.setSort(new SortQuery("id", SortDirection.DESC));
+
+        super.post(
+                Endpoints.REVISIONS_SEARCH,
+                query,
+                HttpStatus.BAD_REQUEST,
+                jsonPath("fieldErrors.[?(@.field == \"budgetId\")]").exists()
         );
     }
 }

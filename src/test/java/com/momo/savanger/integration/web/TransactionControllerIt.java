@@ -179,7 +179,7 @@ public class TransactionControllerIt extends BaseControllerIt {
                 query,
                 jsonPath("$.content.length()", is(1)),
                 jsonPath("$.content[0].id", is(1001)),
-                jsonPath("$.content[0].revisionId", is(1001)),
+                jsonPath("$.content[0].revisionId", is(7001)),
                 jsonPath("$.content[0].recurringTransactionId", is(9001)),
                 jsonPath("$.content[0].transferTransactionId", is(5001))
         );
@@ -389,7 +389,7 @@ public class TransactionControllerIt extends BaseControllerIt {
                 , HttpStatus.OK,
                 jsonPath("id", is(1001)),
                 jsonPath("budgetId", is(1001)),
-                jsonPath("revisionId", is(1001)),
+                jsonPath("revisionId", is(7001)),
                 jsonPath("recurringTransactionId", is(9001)),
                 jsonPath("transferTransactionId", is(5001)),
                 jsonPath("tags.length()", is(1)),
