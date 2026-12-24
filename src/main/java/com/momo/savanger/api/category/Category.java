@@ -1,7 +1,10 @@
 package com.momo.savanger.api.category;
 
+import com.momo.savanger.api.transaction.TransactionType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,5 +32,11 @@ public class Category {
 
     @Column(nullable = false)
     private Long budgetId;
+
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private Boolean active = true;
+
+    @Enumerated(EnumType.STRING)
+    private TransactionType transactionType;
 
 }

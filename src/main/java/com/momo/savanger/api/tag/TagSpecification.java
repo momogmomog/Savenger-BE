@@ -1,9 +1,14 @@
 package com.momo.savanger.api.tag;
 
+import com.momo.savanger.api.category.Category;
+import com.momo.savanger.api.category.Category_;
+import com.momo.savanger.api.transaction.TransactionType;
 import com.momo.savanger.api.util.BetweenQuery;
 import com.momo.savanger.api.util.QuerySpecifications;
 import com.momo.savanger.api.util.ReflectionUtils;
 import com.momo.savanger.api.util.SortQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.data.jpa.domain.Specification;
@@ -29,6 +34,41 @@ public final class TagSpecification {
 
     public static Specification<Tag> capBetween(final BetweenQuery<BigDecimal> betweenQuery) {
         return QuerySpecifications.between(Tag_.budgetCap, betweenQuery);
+    }
+
+    public static Specification<Tag> activeEquals(final Boolean active) {
+        return QuerySpecifications.equalIfPresent(Tag_.active, active);
+    }
+
+    public static Specification<Tag> compatibleWithTransactionType(
+            final TransactionType transactionType) {
+        if (transactionType == null) {
+            return Specification.where(null);
+        }
+
+        return (root, query, cb) -> cb.or(
+                cb.isNull(root.get(Tag_.transactionType)),
+                cb.equal(root.get(Tag_.transactionType), transactionType)
+        );
+    }
+
+    public static Specification<Tag> compatibleWithCategory(
+            final Long categoryId,
+            final Boolean includeCategorySpecific) {
+        if (categoryId == null && !Boolean.FALSE.equals(includeCategorySpecific)) {
+            return Specification.where(null);
+        }
+
+        return (root, query, cb) -> {
+            final Join<Tag, Category> join = root.join(Tag_.categories, JoinType.LEFT);
+            if (categoryId == null) {
+                return cb.isNull(join.get(Category_.id));
+            }
+            return cb.or(
+                    cb.isNull(join.get(Category_.id)),
+                    cb.equal(join.get(Category_.id), categoryId)
+            );
+        };
     }
 
     public static Specification<Tag> idNotIn(final List<Long> ids) {

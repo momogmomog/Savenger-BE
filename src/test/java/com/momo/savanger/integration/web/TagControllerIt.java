@@ -8,6 +8,8 @@ import com.momo.savanger.api.tag.CreateTagDto;
 import com.momo.savanger.api.tag.Tag;
 import com.momo.savanger.api.tag.TagQuery;
 import com.momo.savanger.api.tag.TagRepository;
+import com.momo.savanger.api.tag.UpdateTagDto;
+import com.momo.savanger.api.transaction.TransactionType;
 import com.momo.savanger.api.util.BetweenQuery;
 import com.momo.savanger.api.util.PageQuery;
 import com.momo.savanger.api.util.SortDirection;
@@ -30,10 +32,12 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @AutoConfigureMockMvc
 @Sql("classpath:/sql/user-it-data.sql")
 @Sql("classpath:/sql/budget-it-data.sql")
+@Sql("classpath:/sql/category-it-data.sql")
 @Sql("classpath:/sql/tag-it-data.sql")
 @Sql("classpath:/sql/budgets_participants-it-data.sql")
 @Sql(value = "classpath:/sql/del-budgets_participants-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 @Sql(value = "classpath:/sql/del-tag-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
+@Sql(value = "classpath:/sql/del-category-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 @Sql(value = "classpath:/sql/del-budget-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 @Sql(value = "classpath:/sql/del-user-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 public class TagControllerIt extends BaseControllerIt {
@@ -223,6 +227,46 @@ public class TagControllerIt extends BaseControllerIt {
                         "fieldErrors.[?(@.field == \"sort.field\" && @.constraintName == \"NotEmpty\")]").exists(),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"sort.direction\" && @.constraintName == \"NotNull\")]").exists()
+        );
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
+    public void testUpdateTag_validPayload_shouldUpdateHideAndScope() throws Exception {
+        UpdateTagDto updateDto = new UpdateTagDto();
+        updateDto.setTagName("DM Updated");
+        updateDto.setBudgetId(1001L);
+        updateDto.setBudgetCap(BigDecimal.valueOf(120));
+        updateDto.setActive(false);
+        updateDto.setTransactionType(TransactionType.EXPENSE);
+        updateDto.setCategoryIds(List.of(1001L));
+
+        super.pathVariables.add(1001L);
+        super.putOK(Endpoints.TAG, updateDto);
+
+        Tag updated = this.tagRepository.findById(1001L).orElseThrow();
+        assertThat(updated.getTagName()).isEqualTo("DM Updated");
+        assertThat(updated.getActive()).isFalse();
+        assertThat(updated.getTransactionType()).isEqualTo(TransactionType.EXPENSE);
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
+    public void testUpdateTag_invalidCategoryFromOtherBudget_shouldReturnBadRequest()
+            throws Exception {
+        UpdateTagDto updateDto = new UpdateTagDto();
+        updateDto.setTagName("DM Invalid Cat");
+        updateDto.setBudgetId(1001L);
+        updateDto.setActive(true);
+        updateDto.setCategoryIds(List.of(1002L));
+
+        super.pathVariables.add(1001L);
+        super.put(
+                Endpoints.TAG,
+                updateDto,
+                HttpStatus.BAD_REQUEST,
+                jsonPath(
+                        "fieldErrors.[?(@.field == \"categoryIds\" && @.constraintName == \"ValidTagCategories\")]").exists()
         );
     }
 }

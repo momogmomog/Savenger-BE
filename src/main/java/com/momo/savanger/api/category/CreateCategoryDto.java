@@ -1,6 +1,7 @@
 package com.momo.savanger.api.category;
 
 import com.momo.savanger.api.budget.constraints.CanAccessBudget;
+import com.momo.savanger.api.transaction.TransactionType;
 import com.momo.savanger.constraints.LengthName;
 import com.momo.savanger.constraints.MinValueZero;
 import com.momo.savanger.constraints.NotNull;
@@ -20,5 +21,7 @@ public class CreateCategoryDto {
     @NotNull
     @CanAccessBudget
     private Long budgetId;
+
+    private TransactionType transactionType;
 
 }

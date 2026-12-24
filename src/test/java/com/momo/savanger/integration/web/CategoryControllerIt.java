@@ -8,6 +8,8 @@ import com.momo.savanger.api.category.Category;
 import com.momo.savanger.api.category.CategoryQuery;
 import com.momo.savanger.api.category.CategoryRepository;
 import com.momo.savanger.api.category.CreateCategoryDto;
+import com.momo.savanger.api.category.UpdateCategoryDto;
+import com.momo.savanger.api.transaction.TransactionType;
 import com.momo.savanger.api.util.BetweenQuery;
 import com.momo.savanger.api.util.PageQuery;
 import com.momo.savanger.api.util.SortDirection;
@@ -234,6 +236,41 @@ public class CategoryControllerIt extends BaseControllerIt {
                         "fieldErrors.[?(@.field == \"sort.field\" && @.constraintName == \"NotEmpty\")]").exists(),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"sort.direction\" && @.constraintName == \"NotNull\")]").exists()
+        );
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
+    public void testUpdateCategory_validPayload_shouldUpdateAndHide() throws Exception {
+        UpdateCategoryDto updateDto = new UpdateCategoryDto();
+        updateDto.setCategoryName("Home Updated");
+        updateDto.setBudgetCap(BigDecimal.valueOf(450));
+        updateDto.setActive(false);
+        updateDto.setTransactionType(TransactionType.EXPENSE);
+
+        super.pathVariables.add(1001L);
+        super.putOK(Endpoints.CATEGORY, updateDto);
+
+        Category updated = this.categoryRepository.findById(1001L).orElseThrow();
+        assertThat(updated.getCategoryName()).isEqualTo("Home Updated");
+        assertThat(updated.getActive()).isFalse();
+        assertThat(updated.getTransactionType()).isEqualTo(TransactionType.EXPENSE);
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.THIRD_USER_USERNAME)
+    public void testUpdateCategory_unauthorizedUser_shouldReturnBadRequest() throws Exception {
+        UpdateCategoryDto updateDto = new UpdateCategoryDto();
+        updateDto.setCategoryName("Unauthorized");
+        updateDto.setActive(false);
+
+        super.pathVariables.add(1001L);
+        super.put(
+                Endpoints.CATEGORY,
+                updateDto,
+                HttpStatus.BAD_REQUEST,
+                jsonPath(
+                        "fieldErrors.[?(@.constraintName == \"CanAccessCategory\")]").exists()
         );
     }
 }

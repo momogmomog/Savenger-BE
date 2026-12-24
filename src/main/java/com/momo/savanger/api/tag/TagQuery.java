@@ -1,6 +1,7 @@
 package com.momo.savanger.api.tag;
 
 import com.momo.savanger.api.budget.constraints.CanAccessBudget;
+import com.momo.savanger.api.transaction.TransactionType;
 import com.momo.savanger.api.util.BetweenQuery;
 import com.momo.savanger.api.util.PageQuery;
 import com.momo.savanger.api.util.SortQuery;
@@ -30,4 +31,12 @@ public class TagQuery {
     private List<Long> excludeIds;
 
     private BetweenQuery<BigDecimal> budgetCap;
+
+    private Boolean active;
+
+    private TransactionType transactionType;
+
+    private Long categoryId;
+
+    private Boolean includeCategorySpecific;
 }
