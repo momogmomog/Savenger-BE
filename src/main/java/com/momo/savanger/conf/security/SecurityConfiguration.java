@@ -41,6 +41,7 @@ public class SecurityConfiguration {
         http
                 .cors(AbstractHttpConfigurer::disable)
                 .csrf(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
                 .userDetailsService(this.userService)
                 .httpBasic(basic -> {
                     basic.authenticationEntryPoint(
