@@ -21,4 +21,6 @@ public final class EntityGraphs {
     public static final String DEBT_ALL = "debtAll";
 
     public static final String TRANSACTION_TAGS = "transactionTags";
+
+    public static final String TAG_CATEGORIES = "tagCategories";
 }

@@ -12,6 +12,8 @@ import com.momo.savanger.api.category.CategoryQuery;
 import com.momo.savanger.api.category.CategoryRepository;
 import com.momo.savanger.api.category.CategoryService;
 import com.momo.savanger.api.category.CreateCategoryDto;
+import com.momo.savanger.api.category.UpdateCategoryDto;
+import com.momo.savanger.api.transaction.TransactionType;
 import com.momo.savanger.api.util.BetweenQuery;
 import com.momo.savanger.api.util.PageQuery;
 import com.momo.savanger.api.util.SortDirection;
@@ -161,5 +163,52 @@ public class CategoryServiceIt {
     public void testIsCategoryValid_invalid() {
 
         assertFalse(this.categoryService.isCategoryValid(1002L, 1001L));
+    }
+
+    @Test
+    public void testUpdateAndFilterByActiveAndTransactionType() {
+        CreateCategoryDto expenseDto = new CreateCategoryDto();
+        expenseDto.setCategoryName("Groceries");
+        expenseDto.setBudgetId(1001L);
+        expenseDto.setTransactionType(TransactionType.EXPENSE);
+        Category expenseCat = this.categoryService.create(expenseDto);
+
+        CreateCategoryDto incomeDto = new CreateCategoryDto();
+        incomeDto.setCategoryName("Salary");
+        incomeDto.setBudgetId(1001L);
+        incomeDto.setTransactionType(TransactionType.INCOME);
+        Category incomeCat = this.categoryService.create(incomeDto);
+
+        // Update income category to hide it
+        UpdateCategoryDto updateDto = new UpdateCategoryDto();
+        updateDto.setCategoryName("Salary Updated");
+        updateDto.setBudgetCap(BigDecimal.valueOf(50));
+        updateDto.setActive(false);
+        updateDto.setTransactionType(TransactionType.INCOME);
+        Category updated = this.categoryService.update(incomeCat.getId(), updateDto);
+
+        assertEquals("Salary Updated", updated.getCategoryName());
+        assertFalse(updated.getActive());
+        assertEquals(TransactionType.INCOME, updated.getTransactionType());
+
+        CategoryQuery query = new CategoryQuery();
+        query.setPage(new PageQuery(0, 10));
+        query.setSort(new SortQuery("id", SortDirection.ASC));
+        query.setBudgetId(1001L);
+
+        // Active only + EXPENSE compatible (should include Home (null/both) and Groceries (EXPENSE))
+        query.setActive(true);
+        query.setTransactionType(TransactionType.EXPENSE);
+        Page<Category> expenseResults = this.categoryService.searchCategories(query);
+        assertThat(expenseResults.getContent().stream().map(Category::getCategoryName).toList())
+                .containsExactlyInAnyOrder("Home", "Groceries");
+
+        // Hidden only
+        query.setActive(false);
+        query.setTransactionType(null);
+        Page<Category> hiddenResults = this.categoryService.searchCategories(query);
+        assertEquals(1, hiddenResults.getTotalElements());
+        assertEquals("Salary Updated", hiddenResults.getContent().getFirst().getCategoryName());
+        assertNotNull(expenseCat.getId());
     }
 }

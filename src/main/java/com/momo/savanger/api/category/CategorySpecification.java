@@ -1,5 +1,6 @@
 package com.momo.savanger.api.category;
 
+import com.momo.savanger.api.transaction.TransactionType;
 import com.momo.savanger.api.util.BetweenQuery;
 import com.momo.savanger.api.util.QuerySpecifications;
 import com.momo.savanger.api.util.ReflectionUtils;
@@ -28,6 +29,22 @@ public final class CategorySpecification {
 
     public static Specification<Category> capBetween(final BetweenQuery<BigDecimal> betweenQuery) {
         return QuerySpecifications.between(Category_.budgetCap, betweenQuery);
+    }
+
+    public static Specification<Category> activeEquals(final Boolean active) {
+        return QuerySpecifications.equalIfPresent(Category_.active, active);
+    }
+
+    public static Specification<Category> compatibleWithTransactionType(
+            final TransactionType transactionType) {
+        if (transactionType == null) {
+            return Specification.where(null);
+        }
+
+        return (root, query, cb) -> cb.or(
+                cb.isNull(root.get(Category_.transactionType)),
+                cb.equal(root.get(Category_.transactionType), transactionType)
+        );
     }
 
     public static Specification<Category> sort(SortQuery sortQuery) {

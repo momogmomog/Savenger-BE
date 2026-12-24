@@ -5,11 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.momo.savanger.api.category.Category;
+import com.momo.savanger.api.category.CategoryService;
+import com.momo.savanger.api.category.CreateCategoryDto;
 import com.momo.savanger.api.tag.CreateTagDto;
 import com.momo.savanger.api.tag.Tag;
 import com.momo.savanger.api.tag.TagQuery;
 import com.momo.savanger.api.tag.TagRepository;
 import com.momo.savanger.api.tag.TagService;
+import com.momo.savanger.api.tag.UpdateTagDto;
+import com.momo.savanger.api.transaction.TransactionType;
 import com.momo.savanger.api.util.BetweenQuery;
 import com.momo.savanger.api.util.PageQuery;
 import com.momo.savanger.api.util.SortDirection;
@@ -36,6 +41,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @Sql("classpath:/sql/budget-it-data.sql")
 @Sql("classpath:/sql/tag-it-data.sql")
 @Sql(value = "classpath:/sql/del-tag-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
+@Sql(value = "classpath:/sql/del-category-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 @Sql(value = "classpath:/sql/del-budget-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 @Sql(value = "classpath:/sql/del-user-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 public class TagServiceIt {
@@ -45,6 +51,9 @@ public class TagServiceIt {
 
     @Autowired
     private TagRepository tagRepository;
+
+    @Autowired
+    private CategoryService categoryService;
 
     @Test
     public void testCreate_validPayload_shouldSaveTag() {
@@ -189,5 +198,83 @@ public class TagServiceIt {
         assertEquals(0, foundTagIds.size());
 
 
+    }
+
+    @Test
+    public void testUpdateAndFilterByActiveTransactionTypeAndCategory() {
+        CreateCategoryDto cat1Dto = new CreateCategoryDto();
+        cat1Dto.setCategoryName("Food");
+        cat1Dto.setBudgetId(1001L);
+        Category foodCat = this.categoryService.create(cat1Dto);
+
+        CreateCategoryDto cat2Dto = new CreateCategoryDto();
+        cat2Dto.setCategoryName("Transport");
+        cat2Dto.setBudgetId(1001L);
+        Category transportCat = this.categoryService.create(cat2Dto);
+
+        CreateTagDto foodTagDto = new CreateTagDto();
+        foodTagDto.setTagName("Supermarket");
+        foodTagDto.setBudgetId(1001L);
+        foodTagDto.setTransactionType(TransactionType.EXPENSE);
+        foodTagDto.setCategoryIds(List.of(foodCat.getId()));
+        Tag foodTag = this.tagService.create(foodTagDto);
+
+        assertEquals(1, foodTag.getCategories().size());
+
+        CreateTagDto incomeTagDto = new CreateTagDto();
+        incomeTagDto.setTagName("Bonus");
+        incomeTagDto.setBudgetId(1001L);
+        incomeTagDto.setTransactionType(TransactionType.INCOME);
+        Tag incomeTag = this.tagService.create(incomeTagDto);
+
+        // Search tags for EXPENSE + Food category -> global tags (DM, Kotki) + Supermarket
+        TagQuery query = new TagQuery();
+        query.setPage(new PageQuery(0, 10));
+        query.setSort(new SortQuery("id", SortDirection.ASC));
+        query.setBudgetId(1001L);
+        query.setActive(true);
+        query.setTransactionType(TransactionType.EXPENSE);
+        query.setCategoryId(foodCat.getId());
+
+        Page<Tag> foodTags = this.tagService.searchTags(query);
+        assertThat(foodTags.getContent().stream().map(Tag::getTagName).toList())
+                .containsExactlyInAnyOrder("DM", "Kotki", "Supermarket");
+
+        // Search tags for EXPENSE + Transport category -> global tags only (DM, Kotki)
+        query.setCategoryId(transportCat.getId());
+        Page<Tag> transportTags = this.tagService.searchTags(query);
+        assertThat(transportTags.getContent().stream().map(Tag::getTagName).toList())
+                .containsExactlyInAnyOrder("DM", "Kotki");
+
+        // Search with no category & includeCategorySpecific = false -> global tags only
+        query.setCategoryId(null);
+        query.setIncludeCategorySpecific(false);
+        Page<Tag> globalOnly = this.tagService.searchTags(query);
+        assertThat(globalOnly.getContent().stream().map(Tag::getTagName).toList())
+                .containsExactlyInAnyOrder("DM", "Kotki");
+
+        // Update foodTag: hide it and move it to Transport
+        UpdateTagDto updateDto = new UpdateTagDto();
+        updateDto.setTagName("Fuel");
+        updateDto.setBudgetId(1001L);
+        updateDto.setBudgetCap(BigDecimal.valueOf(75));
+        updateDto.setActive(false);
+        updateDto.setTransactionType(TransactionType.EXPENSE);
+        updateDto.setCategoryIds(List.of(transportCat.getId()));
+
+        Tag updated = this.tagService.update(foodTag.getId(), updateDto);
+        assertEquals("Fuel", updated.getTagName());
+        assertEquals(false, updated.getActive());
+        assertEquals(1, updated.getCategories().size());
+        assertEquals(transportCat.getId(), updated.getCategories().getFirst().getId());
+
+        // Hidden only query
+        query.setActive(false);
+        query.setTransactionType(null);
+        query.setIncludeCategorySpecific(null);
+        Page<Tag> hiddenTags = this.tagService.searchTags(query);
+        assertEquals(1, hiddenTags.getTotalElements());
+        assertEquals("Fuel", hiddenTags.getContent().getFirst().getTagName());
+        assertNotNull(incomeTag.getId());
     }
 }
