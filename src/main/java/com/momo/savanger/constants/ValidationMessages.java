@@ -29,6 +29,9 @@ public class ValidationMessages {
     public static final String ACCESS_DENIED = "Access denied";
     public static final String VALUES_MUST_BE_UNIQUE = "Values must be unique";
     public static final String CATEGORY_IS_NOT_VALID = "Category with id %s doesn't belong to this budget or doesn't exist";
+    public static final String USERNAME_ALREADY_TAKEN = "Username is already taken.";
+    public static final String PASSWORDS_DO_NOT_MATCH = "Passwords do not match.";
+    public static final String INCORRECT_CURRENT_PASSWORD = "Current password is incorrect.";
     public static final String CATEGORY_TRANSACTION_TYPE_MISMATCH = "Category is not allowed for this transaction type.";
     public static final String TAG_TRANSACTION_TYPE_MISMATCH = "Tags %s are not allowed for this transaction type.";
     public static final String TAG_CATEGORY_MISMATCH = "Tags %s are not allowed for the selected category.";
