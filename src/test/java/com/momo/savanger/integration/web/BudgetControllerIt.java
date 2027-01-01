@@ -182,9 +182,8 @@ public class BudgetControllerIt extends BaseControllerIt {
 
         super.post("/budgets/1001/participants",
                 data,
-                HttpStatus.BAD_REQUEST,
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetRef\" && @.constraintName == \"IsBudgetOwner\")]").exists());
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025")));
     }
 
     @Test
@@ -265,10 +264,8 @@ public class BudgetControllerIt extends BaseControllerIt {
 
         super.delete("/budgets/1001/participants",
                 data,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetRef\" && @.constraintName == \"IsBudgetOwner\")]").exists());
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025")));
     }
 
     @Test
@@ -333,10 +330,8 @@ public class BudgetControllerIt extends BaseControllerIt {
 
         super.delete("/budgets/1006/participants",
                 data,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"id\" && @.constraintName == \"ValidBudget\")]").exists());
+                HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0004")));
     }
 
     @Test
@@ -349,10 +344,8 @@ public class BudgetControllerIt extends BaseControllerIt {
 
         super.delete("/budgets/1006/participants",
                 data,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"id\" && @.constraintName == \"ValidBudget\")]").exists());
+                HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0004")));
     }
 
     @Test
@@ -446,21 +439,22 @@ public class BudgetControllerIt extends BaseControllerIt {
     public void testGetBudgetStatistics_invalid() throws Exception {
 
         //Test owner cannot access budget
-        super.get("/budgets/1002/statistics", HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+        super.get("/budgets/1002/statistics", HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
 
         Budget budget = this.budgetService.findById(1003L);
         budget.setActive(false);
         this.budgetRepository.save(budget);
 
+        //Test budget does not exist
+        super.get("/budgets/1/statistics", HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0004"))
+        );
+
         //Test budget is not active
-        super.get("/budgets/1/statistics", HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+        super.get("/budgets/1003/statistics", HttpStatus.BAD_REQUEST,
+                jsonPath("$.errorCode", is("ERR_0028"))
         );
     }
 
@@ -543,7 +537,8 @@ public class BudgetControllerIt extends BaseControllerIt {
         updateBudgetDto.setBudgetName("Test");
         updateBudgetDto.setRecurringRule("FREQ=YEARLY;INTERVAL=1");
 
-        super.putOK("/budgets/1001", updateBudgetDto);
+        super.put("/budgets/1001", updateBudgetDto, HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025")));
     }
 
 }

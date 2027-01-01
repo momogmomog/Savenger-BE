@@ -23,4 +23,6 @@ public class DebtDto {
     private BudgetSimpleDto receiverBudget;
 
     private BudgetSimpleDto lenderBudget;
+
+    private Boolean canPay;
 }

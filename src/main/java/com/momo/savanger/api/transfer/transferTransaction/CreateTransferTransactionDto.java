@@ -1,5 +1,6 @@
 package com.momo.savanger.api.transfer.transferTransaction;
 
+import com.momo.savanger.api.budget.permission.BudgetPermission;
 import com.momo.savanger.api.transfer.constraints.CanAccessTransfer;
 import com.momo.savanger.api.transfer.transferTransaction.constraints.ValidCreateTransferTransactionDto;
 import com.momo.savanger.constraints.MinValueZero;
@@ -12,7 +13,7 @@ import lombok.Data;
 public class CreateTransferTransactionDto {
 
     @NotNull
-    @CanAccessTransfer
+    @CanAccessTransfer(permission = BudgetPermission.EXECUTE_TRANSFERS)
     private Long transferId;
 
     @NotNull

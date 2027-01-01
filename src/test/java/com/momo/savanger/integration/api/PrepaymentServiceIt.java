@@ -24,6 +24,8 @@ import com.momo.savanger.api.util.SortDirection;
 import com.momo.savanger.api.util.SortQuery;
 import com.momo.savanger.error.ApiErrorCode;
 import com.momo.savanger.util.AssertUtil;
+import com.momo.savanger.integration.web.Constants;
+import com.momo.savanger.integration.web.WithLocalMockedUser;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -250,6 +252,7 @@ public class PrepaymentServiceIt {
 
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testFindByIdIfExist_completedPrepayment_shouldRespectAllowCompletedFlag() {
         this.recurringTransactionExecutionService.payPrepayment(9001L);
         this.recurringTransactionExecutionService.payPrepayment(9001L);
@@ -286,6 +289,7 @@ public class PrepaymentServiceIt {
 
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testEdit_afterPartialPayment_shouldRecalculateRemainingAmountWhenPositive() {
         // Pay once (101 paid out of 200)
         this.recurringTransactionExecutionService.payPrepayment(9001L);
@@ -308,6 +312,7 @@ public class PrepaymentServiceIt {
 
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testEdit_afterPartialPayment_whenNewAmountEqualsPaidAmount_shouldCompletePrepayment() {
         // Pay once (101 paid out of 200)
         this.recurringTransactionExecutionService.payPrepayment(9001L);
@@ -330,6 +335,7 @@ public class PrepaymentServiceIt {
 
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testEdit_afterPartialPayment_whenNewAmountLessThanPaidAmount_shouldSetRemainingToZeroAndComplete() {
         // Pay once (101 paid out of 200)
         this.recurringTransactionExecutionService.payPrepayment(9001L);

@@ -37,6 +37,14 @@ public class TransferSpecifications {
         return QuerySpecifications.inIfPresent(Transfer_.receiverBudgetId, receivedBudgetIds);
     }
 
+    public static Specification<Transfer> receiverBudgetIsActive() {
+        return (root, query, criteriaBuilder) -> {
+            final Join<Transfer, Budget> budgetJoin = getOrCreateJoin(root,
+                    Transfer_.receiverBudget);
+            return criteriaBuilder.equal(budgetJoin.get(Budget_.active), true);
+        };
+    }
+
     public static Specification<Transfer> canAccessReceiverBudget(final Long userId) {
         if (userId == null) {
             return Specification.not(null);

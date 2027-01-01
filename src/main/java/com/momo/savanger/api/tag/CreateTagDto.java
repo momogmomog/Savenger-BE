@@ -1,6 +1,7 @@
 package com.momo.savanger.api.tag;
 
 import com.momo.savanger.api.budget.constraints.CanAccessBudget;
+import com.momo.savanger.api.budget.permission.BudgetPermission;
 import com.momo.savanger.api.tag.constraints.ValidTagCategories;
 import com.momo.savanger.api.transaction.TransactionType;
 import com.momo.savanger.constants.ValidationMessages;
@@ -26,7 +27,7 @@ public class CreateTagDto implements IModifyTagDto {
     private BigDecimal budgetCap;
 
     @NotNull
-    @CanAccessBudget
+    @CanAccessBudget(permission = BudgetPermission.MANAGE_TAGS)
     private Long budgetId;
 
     private TransactionType transactionType;

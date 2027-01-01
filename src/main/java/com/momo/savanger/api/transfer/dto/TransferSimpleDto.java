@@ -15,4 +15,8 @@ public class TransferSimpleDto {
     private Boolean active;
 
     private BudgetSimpleDto receiverBudget;
+
+    private Boolean canExecute;
+
+    private Boolean canManage;
 }

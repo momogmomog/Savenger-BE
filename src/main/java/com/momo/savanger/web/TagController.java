@@ -1,5 +1,6 @@
 package com.momo.savanger.web;
 
+import com.momo.savanger.api.budget.permission.BudgetPermission;
 import com.momo.savanger.api.tag.CreateTagDto;
 import com.momo.savanger.api.tag.TagDetailedDto;
 import com.momo.savanger.api.tag.TagMapper;
@@ -43,7 +44,7 @@ public class TagController {
 
     @PutMapping(Endpoints.TAG)
     public TagDetailedDto update(
-            @PathVariable("id") @CanAccessTag Long id,
+            @PathVariable("id") @CanAccessTag(permission = BudgetPermission.MANAGE_TAGS) Long id,
             @Valid @RequestBody UpdateTagDto updateTagDto) {
         return this.tagMapper.toTagDetailedDto(this.tagService.update(id, updateTagDto));
     }

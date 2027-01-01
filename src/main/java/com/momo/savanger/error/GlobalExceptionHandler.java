@@ -3,12 +3,17 @@ package com.momo.savanger.error;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.ValidationException;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -88,6 +93,37 @@ public class GlobalExceptionHandler {
                         ex.getErrorCode(),
                         request.getRequestURI(),
                         ex.getData()
+                ),
+                ex
+        );
+    }
+
+    @ExceptionHandler(ValidationException.class)
+    public ResponseEntity<ErrorResponse> handleValidationWrapperException(
+            ValidationException ex,
+            HttpServletRequest request) {
+        if (ex.getCause() instanceof ApiException apiException) {
+            return this.handleApiErrorException(apiException, request);
+        }
+        throw ex;
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDeniedException(
+            AccessDeniedException ex,
+            HttpServletRequest request) {
+        final Authentication authentication = SecurityContextHolder.getContext()
+                .getAuthentication();
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            throw ex;
+        }
+        return logAndReturn(
+                new ErrorResponse(
+                        ApiErrorCode.ERR_0025,
+                        request.getRequestURI(),
+                        ex.getMessage()
                 ),
                 ex
         );

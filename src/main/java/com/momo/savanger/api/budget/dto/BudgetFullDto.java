@@ -1,6 +1,7 @@
 package com.momo.savanger.api.budget.dto;
 
-import com.momo.savanger.api.user.OtherUserDto;
+import com.momo.savanger.api.budget.permission.dto.BudgetAccessDto;
+import com.momo.savanger.api.budget.permission.dto.BudgetParticipantDto;
 import com.momo.savanger.converter.DateTimeConverter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -32,5 +33,7 @@ public class BudgetFullDto {
 
     private Long ownerId;
 
-    private List<OtherUserDto> participants;
+    private List<BudgetParticipantDto> participants;
+
+    private BudgetAccessDto currentUserAccess;
 }

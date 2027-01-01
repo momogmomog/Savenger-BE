@@ -33,6 +33,10 @@ public enum ApiErrorCode {
     ERR_0023(HttpStatus.PRECONDITION_FAILED,
             "Cannot proceed prepayment due to completed recurring transaction"),
     ERR_0024(HttpStatus.BAD_REQUEST, "Budget field is not updatable!"),
+    ERR_0025(HttpStatus.FORBIDDEN, "Access denied"),
+    ERR_0026(HttpStatus.BAD_REQUEST, "System or revised transactions cannot be modified or deleted"),
+    ERR_0027(HttpStatus.BAD_REQUEST, "Invalid permission configuration"),
+    ERR_0028(HttpStatus.BAD_REQUEST, "Budget is inactive"),
     ;
 
     public final HttpStatus status;

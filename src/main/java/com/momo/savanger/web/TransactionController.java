@@ -1,10 +1,9 @@
 package com.momo.savanger.web;
 
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
 import com.momo.savanger.api.transaction.TransactionMapper;
 import com.momo.savanger.api.transaction.TransactionService;
-import com.momo.savanger.api.transaction.constraints.CanDeleteTransaction;
 import com.momo.savanger.api.transaction.constraints.CanViewTransaction;
-import com.momo.savanger.api.transaction.constraints.TransactionNotRevised;
 import com.momo.savanger.api.transaction.dto.CreateTransactionDto;
 import com.momo.savanger.api.transaction.dto.EditTransactionDto;
 import com.momo.savanger.api.transaction.dto.TransactionDtoDetailed;
@@ -37,10 +36,19 @@ public class TransactionController {
 
     private final TransactionMapper transactionMapper;
 
+    private final BudgetPermissionService budgetPermissionService;
+
     @PostMapping(value = Endpoints.TRANSACTIONS, produces = MediaType.APPLICATION_JSON_VALUE)
     public TransactionSearchResponseDto create(
             @Valid @RequestBody CreateTransactionDto transactionDto,
             @AuthenticationPrincipal User user) {
+
+        this.budgetPermissionService.requireCanCreateTransaction(
+                user,
+                transactionDto.getBudgetId(),
+                transactionDto.getType(),
+                transactionDto.getCategoryId()
+        );
 
         return this.transactionMapper.toTransactionDto(
                 this.transactionService.create(
@@ -61,7 +69,7 @@ public class TransactionController {
     }
 
     @PutMapping(Endpoints.TRANSACTION)
-    public TransactionDtoDetailed edit(@PathVariable @TransactionNotRevised Long id,
+    public TransactionDtoDetailed edit(@PathVariable Long id,
             @Valid @RequestBody EditTransactionDto dto) {
 
         return this.transactionMapper.toTransactionDtoDetailed(
@@ -70,9 +78,8 @@ public class TransactionController {
     }
 
     @DeleteMapping(Endpoints.TRANSACTION)
-    public void delete(@PathVariable @CanDeleteTransaction Long id) {
+    public void delete(@PathVariable Long id) {
         this.transactionService.deleteById(id);
-
     }
 
     @GetMapping(Endpoints.TRANSACTION)

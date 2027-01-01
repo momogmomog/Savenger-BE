@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
+import com.momo.savanger.api.budget.permission.BudgetPermission;
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
 import com.momo.savanger.api.tag.CreateTagDto;
 import com.momo.savanger.api.tag.Tag;
 import com.momo.savanger.api.tag.TagQuery;
@@ -45,6 +47,9 @@ public class TagControllerIt extends BaseControllerIt {
     @Autowired
     private TagRepository tagRepository;
 
+    @Autowired
+    private BudgetPermissionService budgetPermissionService;
+
     @Test
     @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testCreate_validPayloadWithLoggedOwner_shouldSaveTag() throws Exception {
@@ -67,6 +72,12 @@ public class TagControllerIt extends BaseControllerIt {
     @Test
     @WithLocalMockedUser(username = Constants.SECOND_USER_USERNAME)
     public void testCreate_validPayloadWithLoggedParticipant_shouldSaveTag() throws Exception {
+        this.budgetPermissionService.saveParticipantPermissions(
+                1001L,
+                2L,
+                java.util.Set.of(BudgetPermission.MANAGE_TAGS),
+                java.util.Set.of()
+        );
 
         CreateTagDto tagDto = new CreateTagDto();
         tagDto.setTagName("Test");
@@ -104,7 +115,7 @@ public class TagControllerIt extends BaseControllerIt {
     }
 
     @Test
-    @WithLocalMockedUser(username = Constants.THIRD_USER_USERNAME)
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testCreate_InvalidPayload() throws Exception {
         CreateTagDto tagDto = new CreateTagDto();
         tagDto.setTagName("");
@@ -115,20 +126,17 @@ public class TagControllerIt extends BaseControllerIt {
                 Endpoints.TAGS,
                 tagDto,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(3)),
+                jsonPath("fieldErrors.length()", is(2)),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"budgetCap\" && @.constraintName == \"MinValueZero\")]").exists(),
-
                 jsonPath(
-                        "fieldErrors.[?(@.field == \"tagName\" && @.constraintName == \"LengthName\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                        "fieldErrors.[?(@.field == \"tagName\" && @.constraintName == \"LengthName\")]").exists()
         );
 
     }
 
     @Test
-    @WithLocalMockedUser(username = Constants.THIRD_USER_USERNAME)
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testCreate_zeroBudgetCap() throws Exception {
         CreateTagDto tagDto = new CreateTagDto();
         tagDto.setTagName("");
@@ -139,11 +147,9 @@ public class TagControllerIt extends BaseControllerIt {
                 Endpoints.TAGS,
                 tagDto,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(2)),
+                jsonPath("fieldErrors.length()", is(1)),
                 jsonPath(
-                        "fieldErrors.[?(@.field == \"tagName\" && @.constraintName == \"LengthName\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                        "fieldErrors.[?(@.field == \"tagName\" && @.constraintName == \"LengthName\")]").exists()
         );
 
     }
@@ -196,18 +202,16 @@ public class TagControllerIt extends BaseControllerIt {
 
         query.setPage(pageQuery);
         query.setSort(sortQuery);
-        query.setBudgetId(1007L);
+        query.setBudgetId(1001L);
 
         super.post(Endpoints.TRANSACTIONS_SEARCH,
                 query,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(3)),
+                jsonPath("fieldErrors.length()", is(2)),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"page.pageNumber\" && @.constraintName == \"Min\")]").exists(),
                 jsonPath(
-                        "fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                        "fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists()
         );
 
         pageQuery.setPageNumber(0);

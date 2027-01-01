@@ -1,16 +1,15 @@
 package com.momo.savanger.api.debt.constraints;
 
-import com.momo.savanger.api.budget.BudgetService;
+import com.momo.savanger.api.budget.permission.BudgetPermission;
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
 import com.momo.savanger.api.debt.Debt;
 import com.momo.savanger.api.debt.DebtService;
 import com.momo.savanger.api.user.User;
 import com.momo.savanger.api.util.SecurityUtils;
-import com.momo.savanger.api.util.ValidationUtil;
 import com.momo.savanger.error.ApiErrorCode;
 import com.momo.savanger.error.ApiException;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +19,7 @@ public class CanAccessDebtValidator implements ConstraintValidator<CanAccessDebt
 
     private final DebtService debtService;
 
-    private final BudgetService budgetService;
+    private final BudgetPermissionService budgetPermissionService;
 
     @Override
     public void initialize(CanAccessDebt constraintAnnotation) {
@@ -29,28 +28,30 @@ public class CanAccessDebtValidator implements ConstraintValidator<CanAccessDebt
 
     @Override
     public boolean isValid(Long debtId, ConstraintValidatorContext constraintValidatorContext) {
-
         if (debtId == null) {
             return true;
         }
 
-        final Optional<ApiException> exception = ApiException.tryCatch(
-                ApiErrorCode.ERR_0013,
-                () -> this.debtService.findById(debtId)
-        );
-
-        if (exception.isPresent()) {
-            return ValidationUtil.fail(constraintValidatorContext,
-                    "debtId",
-                    exception.get().getMessage()
-            );
-        }
-
         final Debt debt = this.debtService.findById(debtId);
-
         final User user = SecurityUtils.getCurrentUser();
 
-        return this.budgetService.isUserPermitted(user, debt.getReceiverBudgetId())
-                && this.budgetService.isUserPermitted(user, debt.getLenderBudgetId());
+        final boolean canAccessReceiver = this.budgetPermissionService.hasPermission(
+                user,
+                debt.getReceiverBudgetId(),
+                BudgetPermission.VIEW_BUDGET,
+                true
+        );
+        final boolean canAccessLender = this.budgetPermissionService.hasPermission(
+                user,
+                debt.getLenderBudgetId(),
+                BudgetPermission.VIEW_BUDGET,
+                true
+        );
+
+        if (!canAccessReceiver && !canAccessLender) {
+            throw ApiException.with(ApiErrorCode.ERR_0025);
+        }
+
+        return true;
     }
 }

@@ -28,6 +28,8 @@ import com.momo.savanger.api.util.SortQuery;
 import com.momo.savanger.error.ApiErrorCode;
 import com.momo.savanger.error.ApiException;
 import com.momo.savanger.util.AssertUtil;
+import com.momo.savanger.integration.web.Constants;
+import com.momo.savanger.integration.web.WithLocalMockedUser;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -211,6 +213,7 @@ public class BudgetServiceIt {
 
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testAddParticipant_validPayload_shouldAddParticipant() {
 
         assertEquals(1, this.budgetService.findById(1001L).getParticipants().size());
@@ -228,6 +231,7 @@ public class BudgetServiceIt {
 
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testDeleteParticipant_validPayload_shouldDeleteParticipant() {
 
         assertEquals(1, this.budgetService.findById(1001L).getParticipants().size());

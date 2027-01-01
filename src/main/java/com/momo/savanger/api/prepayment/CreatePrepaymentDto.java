@@ -1,6 +1,7 @@
 package com.momo.savanger.api.prepayment;
 
 import com.momo.savanger.api.budget.constraints.CanAccessBudget;
+import com.momo.savanger.api.budget.permission.BudgetPermission;
 import com.momo.savanger.api.prepayment.constraints.IsBudgetBalanceBigger;
 import com.momo.savanger.api.prepayment.constraints.ValidPrepaymentDto;
 import com.momo.savanger.api.transaction.recurring.CreateRecurringTransactionDto;
@@ -35,7 +36,7 @@ public class CreatePrepaymentDto {
     @NotNull
     private LocalDateTime paidUntil;
 
-    @CanAccessBudget
+    @CanAccessBudget(permission = BudgetPermission.MANAGE_PREPAYMENTS)
     @NotNull
     private Long budgetId;
 

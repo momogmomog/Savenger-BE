@@ -20,6 +20,7 @@ public class Endpoints {
     public static final String TAG = "/tags/{id}";
     public static final String TAGS_SEARCH = "/tags/search";
     public static final String PARTICIPANTS = "/budgets/{id}/participants";
+     public static final String PERMISSIONS_METADATA = "/budgets/permissions/metadata";
     public static final String TRANSACTIONS = "/transactions";
     public static final String TRANSACTIONS_SEARCH = "/transactions/search";
     public static final String TRANSACTION = "transactions/{id}";

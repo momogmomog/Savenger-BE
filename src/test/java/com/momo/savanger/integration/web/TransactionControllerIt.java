@@ -112,12 +112,8 @@ public class TransactionControllerIt extends BaseControllerIt {
 
         super.post(Endpoints.TRANSACTIONS,
                 dto,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(2)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"categoryId\" && @.constraintName == \"ValidTransactionDto\")]").exists()
+                HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0004"))
         );
 
         dto.setBudgetId(1001L);
@@ -209,18 +205,16 @@ public class TransactionControllerIt extends BaseControllerIt {
 
         query.setPage(pageQuery);
         query.setSort(sortQuery);
-        query.setBudgetId(1007L);
+        query.setBudgetId(1001L);
 
         super.post(Endpoints.TRANSACTIONS_SEARCH,
                 query,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(3)),
+                jsonPath("fieldErrors.length()", is(2)),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"page.pageNumber\" && @.constraintName == \"Min\")]").exists(),
                 jsonPath(
-                        "fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                        "fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists()
         );
 
         pageQuery.setPageNumber(0);
@@ -282,15 +276,8 @@ public class TransactionControllerIt extends BaseControllerIt {
         dto.setBudgetId(1003L);
         super.put("/transactions/1001",
                 dto,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(3)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"categoryId\" && @.constraintName == \"ValidTransactionDto\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"dateCreated\" && @.constraintName == \"NotNull\")]").exists()
-
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
 
         dto.setBudgetId(1001L);
@@ -319,10 +306,7 @@ public class TransactionControllerIt extends BaseControllerIt {
         super.put("/transactions/1001",
                 dto,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"id\" && @.constraintName == \"TransactionNotRevised\")]").exists()
-
+                jsonPath("$.errorCode", is("ERR_0026"))
         );
 
 
@@ -348,10 +332,8 @@ public class TransactionControllerIt extends BaseControllerIt {
     public void testDelete_wrongUser() throws Exception {
 
         super.delete("/transactions/1001", null,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath("fieldErrors.[?(@.field == \"id\" && "
-                        + "@.constraintName == \"CanDeleteTransaction\")]").exists());
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025")));
     }
 
     @Test
@@ -359,27 +341,22 @@ public class TransactionControllerIt extends BaseControllerIt {
     public void testDelete_invalidTransaction() throws Exception {
 
         super.delete("/transactions/1043", null,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath("fieldErrors.[?(@.field == \"id\" && "
-                        + "@.constraintName == \"CanDeleteTransaction\")]").exists());
+                HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0010")));
 
-        super.delete("/transactions/1001", null
-                , HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath("fieldErrors.[?(@.field == \"id\" && "
-                        + "@.constraintName == \"CanDeleteTransaction\")]").exists()
+        // Revised transaction cannot be deleted
+        super.delete("/transactions/1001", null,
+                HttpStatus.BAD_REQUEST,
+                jsonPath("$.errorCode", is("ERR_0026"))
         );
     }
 
     @Test
     @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testGetTransaction_invalidId() throws Exception {
-        super.get("/transactions/2003"
-                , HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath("fieldErrors.[?(@.field == \"id\" && "
-                        + "@.constraintName == \"CanViewTransaction\")]").exists());
+        super.get("/transactions/2003",
+                HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0010")));
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.momo.savanger.api.budget.dto.BudgetStatistics;
 import com.momo.savanger.api.budget.dto.CreateBudgetDto;
 import com.momo.savanger.api.budget.dto.UnassignParticipantDto;
 import com.momo.savanger.api.budget.dto.UpdateBudgetDto;
+import com.momo.savanger.api.budget.permission.dto.UpdateParticipantPermissionsDto;
 import com.momo.savanger.api.revision.Revision;
 import com.momo.savanger.api.user.User;
 import java.time.LocalDateTime;
@@ -31,6 +32,8 @@ public interface BudgetService {
     boolean isUserPermitted(User user, Long budgetId, boolean filterOnlyActiveBudgets);
 
     void addParticipant(AssignParticipantDto dto);
+
+    void updateParticipantPermissions(UpdateParticipantPermissionsDto dto);
 
     void deleteParticipant(UnassignParticipantDto dto);
 

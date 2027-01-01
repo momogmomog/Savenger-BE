@@ -1,5 +1,9 @@
 package com.momo.savanger.web;
 
+import com.momo.savanger.api.budget.dto.BudgetSimpleDto;
+import com.momo.savanger.api.budget.permission.BudgetPermission;
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
+import com.momo.savanger.api.transfer.Transfer;
 import com.momo.savanger.api.transfer.TransferMapper;
 import com.momo.savanger.api.transfer.TransferService;
 import com.momo.savanger.api.transfer.constraints.CanAccessTransfer;
@@ -11,11 +15,13 @@ import com.momo.savanger.api.transfer.transferTransaction.CreateTransferTransact
 import com.momo.savanger.api.transfer.transferTransaction.TransferTransactionDto;
 import com.momo.savanger.api.transfer.transferTransaction.TransferTransactionService;
 import com.momo.savanger.api.transfer.transferTransaction.constraints.CanAccessTransferTransaction;
+import com.momo.savanger.api.user.User;
 import com.momo.savanger.constants.Endpoints;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.web.PagedModel;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,6 +43,7 @@ public class TransferController {
 
     private final TransferTransactionService transferTransactionService;
 
+    private final BudgetPermissionService budgetPermissionService;
 
     @PutMapping(Endpoints.TRANSFERS)
     public TransferFullDto createTransfer(@Valid @RequestBody CreateTransferDto transferDto) {
@@ -45,20 +52,22 @@ public class TransferController {
     }
 
     @DeleteMapping(Endpoints.TRANSFER)
-    public void deleteTransfer(@PathVariable("id") @CanAccessTransfer Long transferId) {
+    public void deleteTransfer(
+            @PathVariable("id") @CanAccessTransfer(
+                    permission = BudgetPermission.MANAGE_TRANSFERS
+            ) Long transferId) {
 
         this.transferService.disable(transferId);
     }
 
     @PostMapping(Endpoints.TRANSFERS_SEARCH)
     public PagedModel<TransferSimpleDto> searchTransfer(
-            @Valid @RequestBody TransferSearchQuery query) {
+            @Valid @RequestBody TransferSearchQuery query,
+            @AuthenticationPrincipal User user) {
 
-        final PagedModel<TransferSimpleDto> pagedModel = new PagedModel<>(this.transferService
+        return new PagedModel<>(this.transferService
                 .searchTransfers(query)
-                .map(this.transferMapper::toTransferSimpleDto));
-
-        return pagedModel;
+                .map(transfer -> this.toSanitizedTransferSimpleDto(transfer, user)));
     }
 
     @PostMapping(Endpoints.TRANSFER_TRANSACTIONS)
@@ -70,15 +79,67 @@ public class TransferController {
 
     @GetMapping(Endpoints.TRANSFER_TRANSACTION)
     public TransferTransactionDto getTransferTransaction(
-            @PathVariable("id") @CanAccessTransferTransaction Long transferTransactionId) {
+            @PathVariable("id") @CanAccessTransferTransaction(
+                    permission = BudgetPermission.VIEW_BUDGET,
+                    requireBothBudgets = false
+            ) Long transferTransactionId) {
 
         return this.transferTransactionService.getTransferTransactionDto(transferTransactionId);
     }
 
     @DeleteMapping(Endpoints.TRANSFER_TRANSACTION)
     public void deleteTransferTransaction(
-            @PathVariable("id") @CanAccessTransferTransaction Long transferTransactionId) {
+            @PathVariable("id") @CanAccessTransferTransaction(
+                    permission = BudgetPermission.MANAGE_TRANSFERS,
+                    requireBothBudgets = true
+            ) Long transferTransactionId) {
 
         this.transferTransactionService.revertTransferTransaction(transferTransactionId);
+    }
+
+    private TransferSimpleDto toSanitizedTransferSimpleDto(Transfer transfer, User user) {
+        final TransferSimpleDto dto = this.transferMapper.toTransferSimpleDto(transfer);
+
+        final boolean canAccessReceiver = this.budgetPermissionService.isMember(
+                user.getId(),
+                transfer.getReceiverBudgetId(),
+                false
+        );
+
+        if (!canAccessReceiver && dto.getReceiverBudget() != null) {
+            dto.setReceiverBudget(BudgetSimpleDto.sanitized(
+                    dto.getReceiverBudget().getId(),
+                    dto.getReceiverBudget().getBudgetName()
+            ));
+        }
+
+        final boolean canExecute = this.budgetPermissionService.hasPermission(
+                user,
+                transfer.getSourceBudgetId(),
+                BudgetPermission.EXECUTE_TRANSFERS,
+                true
+        ) && this.budgetPermissionService.hasPermission(
+                user,
+                transfer.getReceiverBudgetId(),
+                BudgetPermission.EXECUTE_TRANSFERS,
+                true
+        );
+
+        final boolean canManage = this.budgetPermissionService.hasPermission(
+                user,
+                transfer.getSourceBudgetId(),
+                BudgetPermission.MANAGE_TRANSFERS,
+                true
+        ) && this.budgetPermissionService.hasPermission(
+                user,
+                transfer.getReceiverBudgetId(),
+                BudgetPermission.MANAGE_TRANSFERS,
+                true
+        );
+
+        dto.setCanExecute(canExecute);
+        dto.setCanManage(canManage);
+
+        return dto;
     }
 }

@@ -19,6 +19,8 @@ import com.momo.savanger.error.ApiErrorCode;
 import com.momo.savanger.error.ApiException;
 import com.momo.savanger.integration.web.WithLocalMockedUser;
 import com.momo.savanger.util.AssertUtil;
+import com.momo.savanger.integration.web.Constants;
+import com.momo.savanger.integration.web.WithLocalMockedUser;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import org.junit.jupiter.api.Test;
@@ -110,6 +112,7 @@ public class TransferTransactionServiceIt {
     }
 
     @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testGetTransferTransactionDto_validId() {
 
         final TransferTransactionDto dto = this.transferTransactionService
