@@ -52,7 +52,7 @@ public class BudgetStatistics {
         if (this.realBalance != null) {
             return this.realBalance;
         }
-        return this.calculateRealBalanceFor(this.balance);
+        return this.calculateRealBalance();
     }
 
     public boolean isRealBalanceNonNegative(BigDecimal targetBalance) {

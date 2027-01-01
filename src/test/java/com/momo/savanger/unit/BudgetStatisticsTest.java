@@ -283,7 +283,7 @@ public class BudgetStatisticsTest {
         stats.setDebtReceivedAmount(new BigDecimal("15871.39"));
         stats.setDebtLendedAmount(BigDecimal.ZERO);
         stats.setPrepaymentsAmount(BigDecimal.ZERO);
-        stats.setRealBalance(stats.calculateRealBalanceFor(stats.getBalance()));
+        stats.setRealBalance(stats.calculateRealBalance());
 
         assertEquals(new BigDecimal("360.26"), stats.getRealBalance());
         assertTrue(stats.isRealBalanceNonNegative(new BigDecimal("-15511.13")));
@@ -301,7 +301,7 @@ public class BudgetStatisticsTest {
         stats.setDebtReceivedAmount(BigDecimal.ZERO);
         stats.setDebtLendedAmount(new BigDecimal("60.00"));
         stats.setPrepaymentsAmount(new BigDecimal("50.00"));
-        stats.setRealBalance(stats.calculateRealBalanceFor(stats.getBalance()));
+        stats.setRealBalance(stats.calculateRealBalance());
 
         assertEquals(new BigDecimal("-10.00"), stats.getRealBalance());
         assertFalse(stats.isRealBalanceNonNegative(null));
@@ -318,7 +318,7 @@ public class BudgetStatisticsTest {
         stats.setDebtReceivedAmount(new BigDecimal("200.00"));
         stats.setDebtLendedAmount(new BigDecimal("50.00"));
         stats.setPrepaymentsAmount(new BigDecimal("30.00"));
-        stats.setRealBalance(stats.calculateRealBalanceFor(stats.getBalance()));
+        stats.setRealBalance(stats.calculateRealBalance());
 
         // Net domain offset is +200 - 50 - 30 = +120
         assertEquals(new BigDecimal("70.00"), stats.getRealBalance());
