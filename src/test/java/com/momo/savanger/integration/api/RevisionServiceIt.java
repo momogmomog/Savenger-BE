@@ -6,19 +6,27 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.momo.savanger.api.budget.Budget;
 import com.momo.savanger.api.budget.BudgetService;
+import com.momo.savanger.api.budget.dto.BudgetStatistics;
+import com.momo.savanger.api.debt.CreateDebtDto;
+import com.momo.savanger.api.debt.DebtService;
 import com.momo.savanger.api.revision.CreateRevisionDto;
 import com.momo.savanger.api.revision.Revision;
 import com.momo.savanger.api.revision.RevisionRepository;
 import com.momo.savanger.api.revision.RevisionService;
 import com.momo.savanger.api.transaction.Transaction;
 import com.momo.savanger.api.transaction.TransactionService;
+import com.momo.savanger.api.transaction.TransactionType;
+import com.momo.savanger.api.transaction.dto.CreateTransactionServiceDto;
 import com.momo.savanger.api.transaction.dto.TransactionSearchQuery;
 import com.momo.savanger.api.user.User;
 import com.momo.savanger.api.user.UserService;
 import com.momo.savanger.api.util.PageQuery;
 import com.momo.savanger.api.util.SortDirection;
 import com.momo.savanger.api.util.SortQuery;
+import com.momo.savanger.error.ApiErrorCode;
 import com.momo.savanger.error.ApiException;
+import com.momo.savanger.integration.web.Constants;
+import com.momo.savanger.integration.web.WithLocalMockedUser;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.temporal.ChronoUnit;
@@ -46,6 +54,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @Sql(value = "classpath:/sql/del-revision-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 @Sql(value = "classpath:/sql/del-transactions_tags-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 @Sql(value = "classpath:/sql/del-transaction-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
+@Sql(value = "classpath:/sql/debt/del-debt-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 @Sql(value = "classpath:/sql/del-category-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 @Sql(value = "classpath:/sql/del-tag-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
 @Sql(value = "classpath:/sql/del-budget-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
@@ -60,6 +69,9 @@ public class RevisionServiceIt {
 
     @Autowired
     private BudgetService budgetService;
+
+    @Autowired
+    private DebtService debtService;
 
     @Autowired
     private TransactionService transactionService;
@@ -242,6 +254,56 @@ public class RevisionServiceIt {
     @Test
     public void testFindById_invalidId_shouldThrowException() {
         assertThrows(ApiException.class, () -> this.revisionService.findById(1L));
+    }
+
+    @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
+    public void testCreate_negativeTheoreticalWithPositiveRealBalance_shouldCreateRevisionAndCompensate() {
+        CreateDebtDto debtDto = new CreateDebtDto();
+        debtDto.setLenderBudgetId(1002L);
+        debtDto.setReceiverBudgetId(1001L);
+        debtDto.setDebtAmount(new BigDecimal("200.00"));
+        this.debtService.create(debtDto);
+
+        // Budget 1001 theoretical balance is 518.00; set target theoretical balance to -150.00 (real = +50.00)
+        CreateRevisionDto dto = new CreateRevisionDto();
+        dto.setBudgetId(1001L);
+        dto.setBalance(new BigDecimal("-150.00"));
+
+        Revision revision = this.revisionService.create(dto);
+
+        assertEquals(0, new BigDecimal("-150.00").compareTo(revision.getBalance()));
+        assertEquals(0, new BigDecimal("-668.00").compareTo(revision.getCompensationAmount()));
+        assertEquals(0, new BigDecimal("200.00").compareTo(revision.getDebtReceivedAmount()));
+
+        BudgetStatistics statsAfter = this.budgetService.getStatistics(1001L);
+        assertEquals(0, new BigDecimal("-150.00").compareTo(statsAfter.getBalance()));
+        assertEquals(0, new BigDecimal("50.00").compareTo(statsAfter.getRealBalance()));
+    }
+
+    @Test
+    public void testCreate_negativeResultingRealBalance_shouldThrowApiException() {
+        CreateRevisionDto dto = new CreateRevisionDto();
+        dto.setBudgetId(1001L);
+        dto.setBalance(new BigDecimal("-10.00"));
+
+        ApiException ex = assertThrows(ApiException.class, () -> this.revisionService.create(dto));
+        assertEquals(ApiErrorCode.ERR_0029, ex.getErrorCode());
+    }
+
+    @Test
+    public void testCreate_withoutDtoBalanceAndNegativeRealBalance_shouldThrowApiException() {
+        CreateTransactionServiceDto expense = new CreateTransactionServiceDto();
+        expense.setType(TransactionType.EXPENSE);
+        expense.setBudgetId(1001L);
+        expense.setAmount(new BigDecimal("600.00"));
+        this.transactionService.create(expense, 1L);
+
+        CreateRevisionDto dto = new CreateRevisionDto();
+        dto.setBudgetId(1001L);
+
+        ApiException ex = assertThrows(ApiException.class, () -> this.revisionService.create(dto));
+        assertEquals(ApiErrorCode.ERR_0029, ex.getErrorCode());
     }
 
 }

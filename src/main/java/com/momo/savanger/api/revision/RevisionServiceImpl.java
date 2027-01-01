@@ -47,6 +47,10 @@ public class RevisionServiceImpl implements RevisionService {
         final BudgetStatistics statistics = this.budgetService.getStatistics(
                 dto.getBudgetId());
 
+        if (!statistics.isRealBalanceNonNegative(dto.getBalance())) {
+            throw ApiException.with(ApiErrorCode.ERR_0029);
+        }
+
         final Budget budget = statistics.getBudget();
 
         revision.setRevisionDate(LocalDateTime.now());

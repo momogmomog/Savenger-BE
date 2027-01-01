@@ -37,6 +37,7 @@ public enum ApiErrorCode {
     ERR_0026(HttpStatus.BAD_REQUEST, "System or revised transactions cannot be modified or deleted"),
     ERR_0027(HttpStatus.BAD_REQUEST, "Invalid permission configuration"),
     ERR_0028(HttpStatus.BAD_REQUEST, "Budget is inactive"),
+    ERR_0029(HttpStatus.BAD_REQUEST, "Resulting real balance cannot be negative"),
     ;
 
     public final HttpStatus status;

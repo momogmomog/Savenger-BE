@@ -38,5 +38,6 @@ public class ValidationMessages {
     public static final String INVALID_CATEGORY_IDS = "Invalid categories: %s";
     public static final String CAN_ACCESS_CATEGORY = "You do not have access to this category";
     public static final String CAN_ACCESS_TAG = "You do not have access to this tag";
+    public static final String REVISION_REAL_BALANCE_CANNOT_BE_NEGATIVE = "Resulting real balance cannot be negative.";
 
 }
