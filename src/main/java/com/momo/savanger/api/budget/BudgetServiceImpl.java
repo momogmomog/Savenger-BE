@@ -8,6 +8,9 @@ import com.momo.savanger.api.budget.dto.BudgetStatistics;
 import com.momo.savanger.api.budget.dto.CreateBudgetDto;
 import com.momo.savanger.api.budget.dto.UnassignParticipantDto;
 import com.momo.savanger.api.budget.dto.UpdateBudgetDto;
+import com.momo.savanger.api.budget.permission.BudgetPermission;
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
+import com.momo.savanger.api.budget.permission.dto.UpdateParticipantPermissionsDto;
 import com.momo.savanger.api.debt.DebtRepository;
 import com.momo.savanger.api.prepayment.PrepaymentService;
 import com.momo.savanger.api.recurringRule.RecurringRuleService;
@@ -15,13 +18,16 @@ import com.momo.savanger.api.revision.Revision;
 import com.momo.savanger.api.transaction.TransactionService;
 import com.momo.savanger.api.user.User;
 import com.momo.savanger.api.user.UserService;
+import com.momo.savanger.api.util.SecurityUtils;
 import com.momo.savanger.constants.EntityGraphs;
 import com.momo.savanger.error.ApiErrorCode;
 import com.momo.savanger.error.ApiException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.domain.Specification;
@@ -46,6 +52,8 @@ public class BudgetServiceImpl implements BudgetService {
 
     // Inject debt repo to avoid circular dependency
     private final DebtRepository debtRepository;
+
+    private final BudgetPermissionService budgetPermissionService;
 
     @Override
     public Budget findById(Long id) {
@@ -147,25 +155,89 @@ public class BudgetServiceImpl implements BudgetService {
     @Override
     @Transactional
     public void addParticipant(AssignParticipantDto dto) {
-        final Budget budget = this.findById(dto.getBudgetRef().getId());
+        final Budget budget = this.findByIdFetchAll(dto.getBudgetRef().getId());
 
         final User participant = this.userService.getById(dto.getParticipantId());
 
-        budget.getParticipants().add(participant);
+        final Set<BudgetPermission> resolvedPermissions = this.budgetPermissionService
+                .resolveRequestedPermissions(dto.getRolePreset(), dto.getPermissions());
 
-        this.budgetRepository.save(budget);
+        final User actor = SecurityUtils.getCurrentUser();
+        this.budgetPermissionService.requireCanAssignParticipant(
+                actor,
+                budget,
+                participant.getId(),
+                resolvedPermissions,
+                dto.getAllowedCategoryIds()
+        );
+
+        budget.getParticipants().add(participant);
+        this.budgetRepository.saveAndFlush(budget);
+
+        this.budgetPermissionService.saveParticipantPermissions(
+                budget.getId(),
+                participant.getId(),
+                resolvedPermissions,
+                dto.getAllowedCategoryIds()
+        );
+    }
+
+    @Override
+    @Transactional
+    public void updateParticipantPermissions(UpdateParticipantPermissionsDto dto) {
+        final Budget budget = this.findByIdFetchAll(dto.getBudgetId());
+
+        final User participant = this.userService.getById(dto.getParticipantId());
+
+        final boolean isParticipant = budget.getParticipants() != null
+                && budget.getParticipants().stream()
+                .anyMatch(p -> Objects.equals(p.getId(), participant.getId()));
+        if (!isParticipant) {
+            throw ApiException.with(ApiErrorCode.ERR_0027, "User is not a participant of this budget");
+        }
+
+        final Set<BudgetPermission> resolvedPermissions = this.budgetPermissionService
+                .resolveRequestedPermissions(dto.getRolePreset(), dto.getPermissions());
+
+        final User actor = SecurityUtils.getCurrentUser();
+        this.budgetPermissionService.requireCanUpdateParticipant(
+                actor,
+                budget,
+                participant.getId(),
+                resolvedPermissions,
+                dto.getAllowedCategoryIds()
+        );
+
+        this.budgetPermissionService.saveParticipantPermissions(
+                budget.getId(),
+                participant.getId(),
+                resolvedPermissions,
+                dto.getAllowedCategoryIds()
+        );
     }
 
     @Override
     @Transactional
     public void deleteParticipant(UnassignParticipantDto dto) {
-        final Budget budget = this.findById(dto.getBudgetRef().getId());
+        final Budget budget = this.findByIdFetchAll(dto.getBudgetRef().getId());
 
         final User participant = this.userService.getById(dto.getParticipantId());
 
-        budget.getParticipants().remove(participant);
+        final User actor = SecurityUtils.getCurrentUser();
+        this.budgetPermissionService.requireCanUnassignParticipant(
+                actor,
+                budget,
+                participant.getId()
+        );
 
-        this.budgetRepository.save(budget);
+        budget.getParticipants().removeIf(u -> Objects.equals(u.getId(), participant.getId()));
+
+        this.budgetRepository.saveAndFlush(budget);
+
+        this.budgetPermissionService.deleteParticipantPermissions(
+                budget.getId(),
+                participant.getId()
+        );
     }
 
     @Override

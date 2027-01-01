@@ -185,12 +185,8 @@ public class PrepaymentControllerIt extends BaseControllerIt {
 
         super.post(Endpoints.PREPAYMENTS,
                 prepaymentDto,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(2)),
-                jsonPath("fieldErrors.[?(@.field == \"budgetId\""
-                        + "&& @.constraintName == \"CanAccessBudget\")]").exists(),
-                jsonPath("fieldErrors.[?(@.field == \"recurringTransactionId\""
-                        + "&& @.constraintName == \"ValidPrepaymentDto\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 
@@ -236,11 +232,8 @@ public class PrepaymentControllerIt extends BaseControllerIt {
     @WithLocalMockedUser(username = Constants.THIRD_USER_USERNAME)
     public void testGetPrepayment_invalidUser_shouldThrowException() throws Exception {
         super.get("/prepayments/1001",
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath("fieldErrors.[?(@.field == \"id\" "
-                        + "&& @.constraintName == \"ValidPrepayment\" "
-                        + "&& @.message == \"Access denied\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 
@@ -365,11 +358,8 @@ public class PrepaymentControllerIt extends BaseControllerIt {
 
         super.put("/prepayments/1002",
                 dto,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath("fieldErrors.[?(@.field == \"id\" "
-                        + "&& @.constraintName == \"ValidPrepayment\" "
-                        + "&& @.message == \"Access denied\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 
@@ -440,15 +430,14 @@ public class PrepaymentControllerIt extends BaseControllerIt {
 
         query.setPage(new PageQuery(-1, 0));
         query.setSort(new SortQuery("id", SortDirection.ASC));
-        query.setBudgetId(1003L);
+        query.setBudgetId(1001L);
 
         super.post(Endpoints.PREPAYMENTS_SEARCH,
                 query,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(3)),
+                jsonPath("fieldErrors.length()", is(2)),
                 jsonPath("fieldErrors.[?(@.field == \"page.pageNumber\" && @.constraintName == \"Min\")]").exists(),
-                jsonPath("fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists(),
-                jsonPath("fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                jsonPath("fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists()
         );
     }
 

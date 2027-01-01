@@ -1,5 +1,6 @@
 package com.momo.savanger.api.transaction;
 
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
 import com.momo.savanger.api.debt.Debt;
 import com.momo.savanger.api.tag.TagService;
 import com.momo.savanger.api.transaction.dto.CreateTransactionDto;
@@ -38,6 +39,8 @@ public class TransactionServiceImpl implements TransactionService {
     private final TransactionMapper transactionMapper;
 
     private final TagService tagService;
+
+    private final BudgetPermissionService budgetPermissionService;
 
     @Override
     public Transaction findById(Long id) {
@@ -338,16 +341,25 @@ public class TransactionServiceImpl implements TransactionService {
     @Override
     @Transactional
     public Transaction edit(Long id, EditTransactionDto dto) {
+        final Transaction existing = this.findById(id);
+
+        this.budgetPermissionService.requireCanEditTransaction(
+                SecurityUtils.getCurrentUser(),
+                existing,
+                dto.getBudgetId(),
+                dto.getType(),
+                dto.getCategoryId()
+        );
 
         final Transaction transaction = this.transactionMapper.mergeIntoTransaction(
                 dto,
-                this.findById(id)
+                existing
         );
 
         if (!CollectionUtils.isEmpty(dto.getTagIds())) {
             transaction.setTags(this.tagService.findByBudgetAndIdContaining(
                     dto.getTagIds(),
-                    dto.getBudgetId()
+                    existing.getBudgetId()
             ));
         } else {
             transaction.getTags().clear();
@@ -377,23 +389,29 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
+    @Transactional
     public void deleteById(Long id) {
-
+        final Transaction existing = this.findById(id);
+        this.budgetPermissionService.requireCanDeleteTransaction(
+                SecurityUtils.getCurrentUser(),
+                existing
+        );
         this.transactionRepository.deleteById(id);
-
     }
 
     @Override
     public boolean canDeleteTransaction(Long transactionId, User user) {
-        final Specification<Transaction> specification = TransactionSpecifications
-                .idEquals(transactionId)
-                .and(TransactionSpecifications.userIdEquals(user.getId()))
-                .and(TransactionSpecifications.maybeRevised(false))
-                .and(TransactionSpecifications.noDebtTransactions(true))
-                .and(TransactionSpecifications.noPrepaymentTransaction())
-                .and(TransactionSpecifications.noTransferTransaction());
-
-        return this.transactionRepository.exists(specification);
+        final Transaction existing = this.transactionRepository.findById(transactionId)
+                .orElse(null);
+        if (existing == null) {
+            return false;
+        }
+        try {
+            this.budgetPermissionService.requireCanDeleteTransaction(user, existing);
+            return true;
+        } catch (ApiException ex) {
+            return false;
+        }
     }
 
     @Override

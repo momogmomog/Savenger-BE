@@ -126,16 +126,10 @@ public class DebtControllerIt extends BaseControllerIt {
         dto.setLenderBudgetId(1002L);
         dto.setReceiverBudgetId(1001L);
 
-        //Test empty payload
         super.post(Endpoints.DEBTS,
                 dto,
-                HttpStatus.BAD_REQUEST,
-                jsonPath(
-                        "fieldErrors.length()", is(2)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"lenderBudgetId\" && @.constraintName == \"CanAccessBudget\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"receiverBudgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 
@@ -180,12 +174,10 @@ public class DebtControllerIt extends BaseControllerIt {
 
     @Test
     @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
-    public void testGetDebt_invalidId_shouldReturnBadRequest() throws Exception {
+    public void testGetDebt_invalidId_shouldReturnNotFound() throws Exception {
         super.get("/debts/99999",
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"debtId\" && @.constraintName == \"CanAccessDebt\")]").exists()
+                HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0013"))
         );
     }
 
@@ -199,24 +191,25 @@ public class DebtControllerIt extends BaseControllerIt {
     @Sql(value = "classpath:/sql/debt/del-budgets_participants-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
     @Sql(value = "classpath:/sql/debt/del-budget-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
     @Sql(value = "classpath:/sql/del-user-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
-    public void testGetDebt_userNotPermittedOnBothBudgets_shouldReturnBadRequest() throws Exception {
+    public void testGetDebt_userPermittedOnOneBudget_shouldReturnSanitizedOtherBudget() throws Exception {
         // SECOND_USER is participant in 1001 (receiver), but NOT permitted on 1002 (lender)
-        super.get("/debts/101",
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"debtId\" && @.constraintName == \"CanAccessDebt\")]").exists()
+        super.getOK("/debts/101",
+                jsonPath("$.id", is(101)),
+                jsonPath("$.canPay", is(false)),
+                jsonPath("$.receiverBudget.accessible", is(true)),
+                jsonPath("$.lenderBudget.id", is(1002)),
+                jsonPath("$.lenderBudget.budgetName").isNotEmpty(),
+                jsonPath("$.lenderBudget.accessible", is(false)),
+                jsonPath("$.lenderBudget.balance").doesNotExist()
         );
     }
 
     @Test
     @WithLocalMockedUser(username = Constants.THIRD_USER_USERNAME)
-    public void testGetDebt_invalidOwner_shouldReturnBadRequest() throws Exception {
+    public void testGetDebt_invalidOwner_shouldReturnForbidden() throws Exception {
         super.get("/debts/101",
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"debtId\" && @.constraintName == \"CanAccessDebt\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 
@@ -264,7 +257,7 @@ public class DebtControllerIt extends BaseControllerIt {
     @Sql(value = "classpath:/sql/debt/del-budgets_participants-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
     @Sql(value = "classpath:/sql/debt/del-budget-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
     @Sql(value = "classpath:/sql/del-user-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
-    public void testSearchDebts_userNotPermittedOnBothBudgets_shouldReturnEmpty() throws Exception {
+    public void testSearchDebts_userPermittedOnOneBudget_shouldReturnSanitizedDebt() throws Exception {
         final DebtQuery query = new DebtQuery();
         query.setPage(new PageQuery(0, 10));
         query.setSort(new SortQuery("id", SortDirection.ASC));
@@ -272,8 +265,12 @@ public class DebtControllerIt extends BaseControllerIt {
 
         super.postOK(Endpoints.DEBTS_SEARCH,
                 query,
-                jsonPath("$.page.totalElements", is(0)),
-                jsonPath("$.content.length()", is(0))
+                jsonPath("$.page.totalElements", is(1)),
+                jsonPath("$.content.length()", is(1)),
+                jsonPath("$.content[0].canPay", is(false)),
+                jsonPath("$.content[0].lenderBudget.accessible", is(false)),
+                jsonPath("$.content[0].lenderBudget.budgetName").isNotEmpty(),
+                jsonPath("$.content[0].lenderBudget.balance").doesNotExist()
         );
     }
 
@@ -294,21 +291,17 @@ public class DebtControllerIt extends BaseControllerIt {
 
         query.setPage(new PageQuery(-1, 0));
         query.setSort(new SortQuery("id", SortDirection.ASC));
-        query.setReceiverBudgetId(1003L);
-        query.setLenderBudgetId(1003L);
+        query.setReceiverBudgetId(1001L);
+        query.setLenderBudgetId(1002L);
 
         super.post(Endpoints.DEBTS_SEARCH,
                 query,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(4)),
+                jsonPath("fieldErrors.length()", is(2)),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"page.pageNumber\" && @.constraintName == \"Min\")]").exists(),
                 jsonPath(
-                        "fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"receiverBudgetId\" && @.constraintName == \"CanAccessBudget\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"lenderBudgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                        "fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists()
         );
     }
 }

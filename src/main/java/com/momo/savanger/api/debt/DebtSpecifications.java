@@ -71,6 +71,47 @@ public class DebtSpecifications {
         return canAccessBudget(Debt_.lenderBudget, userId);
     }
 
+    public static Specification<Debt> canAccessAtLeastOneBudget(final Long userId) {
+        if (userId == null) {
+            return Specification.not(null);
+        }
+
+        return (root, query, criteriaBuilder) -> {
+            if (query != null) {
+                query.distinct(true);
+            }
+            final Join<Debt, Budget> receiverJoin = getOrCreateJoin(root, Debt_.receiverBudget);
+            final Join<Budget, User> receiverParticipants = getOrCreateJoin(
+                    receiverJoin,
+                    Budget_.participants
+            );
+
+            final Join<Debt, Budget> lenderJoin = getOrCreateJoin(root, Debt_.lenderBudget);
+            final Join<Budget, User> lenderParticipants = getOrCreateJoin(
+                    lenderJoin,
+                    Budget_.participants
+            );
+
+            final var receiverAccessible = criteriaBuilder.and(
+                    criteriaBuilder.equal(receiverJoin.get(Budget_.active), true),
+                    criteriaBuilder.or(
+                            criteriaBuilder.equal(receiverJoin.get(Budget_.ownerId), userId),
+                            criteriaBuilder.equal(receiverParticipants.get(User_.id), userId)
+                    )
+            );
+
+            final var lenderAccessible = criteriaBuilder.and(
+                    criteriaBuilder.equal(lenderJoin.get(Budget_.active), true),
+                    criteriaBuilder.or(
+                            criteriaBuilder.equal(lenderJoin.get(Budget_.ownerId), userId),
+                            criteriaBuilder.equal(lenderParticipants.get(User_.id), userId)
+                    )
+            );
+
+            return criteriaBuilder.or(receiverAccessible, lenderAccessible);
+        };
+    }
+
     private static Specification<Debt> canAccessBudget(
             final SingularAttribute<Debt, Budget> budgetAttribute,
             final Long userId) {

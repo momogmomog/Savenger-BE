@@ -1,5 +1,6 @@
 package com.momo.savanger.web;
 
+import com.momo.savanger.api.budget.permission.BudgetPermission;
 import com.momo.savanger.api.prepayment.CreatePrepaymentDto;
 import com.momo.savanger.api.prepayment.PrepaymentDto;
 import com.momo.savanger.api.prepayment.PrepaymentMapper;
@@ -44,7 +45,9 @@ public class PrepaymentController {
 
     @PutMapping(Endpoints.PREPAYMENT)
     public PrepaymentDto editPrepayment(
-            @PathVariable @ValidPrepayment Long id,
+            @PathVariable @ValidPrepayment(
+                    permission = BudgetPermission.MANAGE_PREPAYMENTS
+            ) Long id,
             @Valid @RequestBody CreatePrepaymentDto dto) {
         return this.prepaymentMapper.toPrepaymentDto(
                 this.prepaymentService.edit(id, dto)

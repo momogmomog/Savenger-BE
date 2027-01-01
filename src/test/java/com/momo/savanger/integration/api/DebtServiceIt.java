@@ -601,13 +601,13 @@ public class DebtServiceIt {
     @Sql(value = "classpath:/sql/debt/del-budgets_participants-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
     @Sql(value = "classpath:/sql/debt/del-budget-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
     @Sql(value = "classpath:/sql/del-user-it-data.sql", executionPhase = ExecutionPhase.AFTER_TEST_METHOD)
-    public void testSearch_userOnlyPermittedOnOneBudget_shouldNotReturnDebt() {
+    public void testSearch_userOnlyPermittedOnOneBudget_shouldReturnDebt() {
         // SECOND_USER is participant in budget 1001 (receiver) but NOT permitted on budget 1002 (lender)
         final DebtQuery query = new DebtQuery();
         query.setPage(new PageQuery(0, 10));
         query.setSort(new SortQuery("id", SortDirection.ASC));
 
         final Page<Debt> result = this.debtService.search(query);
-        assertEquals(0, result.getTotalElements());
+        assertEquals(1, result.getTotalElements());
     }
 }

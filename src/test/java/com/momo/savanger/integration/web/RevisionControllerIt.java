@@ -121,23 +121,25 @@ public class RevisionControllerIt extends BaseControllerIt {
 
     @Test
     @WithLocalMockedUser(username = Constants.SECOND_USER_USERNAME)
-    public void testGetRevision_unauthorizedUser_shouldReturnBadRequest() throws Exception {
+    public void testGetRevision_unauthorizedUser_shouldReturnForbidden() throws Exception {
         super.pathVariables.add(7001L);
 
         super.get(
                 Endpoints.REVISION,
-                HttpStatus.BAD_REQUEST
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 
     @Test
     @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
-    public void testGetRevision_nonExistentId_shouldReturnBadRequest() throws Exception {
+    public void testGetRevision_nonExistentId_shouldReturnNotFound() throws Exception {
         super.pathVariables.add(99999L);
 
         super.get(
                 Endpoints.REVISION,
-                HttpStatus.BAD_REQUEST
+                HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0012"))
         );
     }
 
@@ -195,8 +197,8 @@ public class RevisionControllerIt extends BaseControllerIt {
         super.post(
                 Endpoints.REVISIONS_SEARCH,
                 query,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.[?(@.field == \"budgetId\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 }

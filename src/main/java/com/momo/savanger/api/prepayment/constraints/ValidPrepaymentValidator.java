@@ -1,6 +1,7 @@
 package com.momo.savanger.api.prepayment.constraints;
 
-import com.momo.savanger.api.budget.BudgetService;
+import com.momo.savanger.api.budget.permission.BudgetPermission;
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
 import com.momo.savanger.api.prepayment.Prepayment;
 import com.momo.savanger.api.prepayment.PrepaymentService;
 import com.momo.savanger.api.user.User;
@@ -19,19 +20,20 @@ public class ValidPrepaymentValidator implements
 
     private final PrepaymentService prepaymentService;
 
-    private final BudgetService budgetService;
+    private final BudgetPermissionService budgetPermissionService;
 
     private boolean allowCompleted;
+    private BudgetPermission permission;
 
     @Override
     public void initialize(ValidPrepayment constraintAnnotation) {
         this.allowCompleted = constraintAnnotation.allowCompleted();
+        this.permission = constraintAnnotation.permission();
         ConstraintValidator.super.initialize(constraintAnnotation);
     }
 
     @Override
     public boolean isValid(Long id, ConstraintValidatorContext constraintValidatorContext) {
-
         final Prepayment prepayment = this.prepaymentService.findByIdIfExists(
                         id,
                         this.allowCompleted
@@ -44,11 +46,12 @@ public class ValidPrepaymentValidator implements
         }
 
         final User user = SecurityUtils.getCurrentUser();
-
-        if (!budgetService.isUserPermitted(user, prepayment.getBudgetId())) {
-            return ValidationUtil.fail(constraintValidatorContext, null,
-                    ValidationMessages.ACCESS_DENIED);
-        }
+        this.budgetPermissionService.requirePermission(
+                user,
+                prepayment.getBudgetId(),
+                this.permission,
+                true
+        );
 
         return true;
     }

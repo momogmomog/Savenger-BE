@@ -130,30 +130,22 @@ public class TransferControllerIt extends BaseControllerIt {
 
         );
 
-        // not owner or partcipant
-
+        // not owner or participant
         transferDto.setSourceBudgetId(1003L);
 
         super.put(Endpoints.TRANSFERS,
                 transferDto,
-                HttpStatus.BAD_REQUEST,
-                jsonPath(
-                        "fieldErrors.length()", is(2)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"sourceBudgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
 
         // invalid id
-
         transferDto.setSourceBudgetId(100L);
 
         super.put(Endpoints.TRANSFERS,
                 transferDto,
-                HttpStatus.BAD_REQUEST,
-                jsonPath(
-                        "fieldErrors.length()", is(2)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"sourceBudgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0004"))
         );
 
 
@@ -178,11 +170,8 @@ public class TransferControllerIt extends BaseControllerIt {
 
         super.delete("/transfers/234",
                 null,
-                HttpStatus.BAD_REQUEST,
-                jsonPath(
-                        "fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"transferId\" && @.constraintName == \"CanAccessTransfer\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 
@@ -192,10 +181,8 @@ public class TransferControllerIt extends BaseControllerIt {
 
         super.delete("/transfers/24",
                 null,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"transferId\" && @.constraintName == \"CanAccessTransfer\")]").exists()
+                HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0018"))
         );
     }
 
@@ -244,18 +231,16 @@ public class TransferControllerIt extends BaseControllerIt {
 
         query.setPage(pageQuery);
         query.setSort(sortQuery);
-        query.setSourceBudgetId(1007L);
+        query.setSourceBudgetId(1001L);
 
         super.post(Endpoints.TRANSFERS_SEARCH,
                 query,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(3)),
+                jsonPath("fieldErrors.length()", is(2)),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"page.pageNumber\" && @.constraintName == \"Min\")]").exists(),
                 jsonPath(
-                        "fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"sourceBudgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                        "fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists()
         );
 
         pageQuery.setPageNumber(0);
@@ -359,11 +344,8 @@ public class TransferControllerIt extends BaseControllerIt {
 
         super.post(Endpoints.TRANSFER_TRANSACTIONS,
                 dto,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"transferId\""
-                                + " && @.constraintName == \"CanAccessTransfer\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
 
         dto.setTransferId(235L);
@@ -373,11 +355,10 @@ public class TransferControllerIt extends BaseControllerIt {
         super.post(Endpoints.TRANSFER_TRANSACTIONS,
                 dto,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(2)),
+                jsonPath("fieldErrors.length()", is(1)),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"sourceCategoryId\""
                                 + " && @.constraintName == \"ValidCreateTransferTransactionDto\")]").exists()
-
         );
 
 
@@ -399,10 +380,8 @@ public class TransferControllerIt extends BaseControllerIt {
     public void testGetTransferTransaction_invalidOwner() throws Exception {
 
         super.get("/transfers/transactions/594",
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"transferTransactionId\" && @.constraintName == \"CanAccessTransferTransaction\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 
@@ -411,10 +390,8 @@ public class TransferControllerIt extends BaseControllerIt {
     public void testGetTransferTransaction_invalidId() throws Exception {
 
         super.get("/transfers/transactions/94",
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"transferTransactionId\" && @.constraintName == \"CanAccessTransferTransaction\")]").exists()
+                HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0019"))
         );
     }
 
@@ -436,10 +413,8 @@ public class TransferControllerIt extends BaseControllerIt {
         super.delete(
                 "/transfers/transactions/594",
                 null,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"transferTransactionId\" && @.constraintName == \"CanAccessTransferTransaction\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 
@@ -450,10 +425,8 @@ public class TransferControllerIt extends BaseControllerIt {
         super.delete(
                 "/transfers/transactions/94",
                 null,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"transferTransactionId\" && @.constraintName == \"CanAccessTransferTransaction\")]").exists()
+                HttpStatus.NOT_FOUND,
+                jsonPath("$.errorCode", is("ERR_0019"))
         );
     }
 

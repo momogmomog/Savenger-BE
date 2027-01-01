@@ -1,6 +1,7 @@
 package com.momo.savanger.api.revision;
 
 import com.momo.savanger.api.budget.constraints.CanAccessBudget;
+import com.momo.savanger.api.budget.permission.BudgetPermission;
 import com.momo.savanger.constants.Lengths;
 import com.momo.savanger.constants.ValidationMessages;
 import com.momo.savanger.constraints.MinValueZero;
@@ -19,7 +20,7 @@ public class CreateRevisionDto {
     private String comment;
 
     @NotNull
-    @CanAccessBudget
+    @CanAccessBudget(permission = BudgetPermission.PERFORM_REVISION)
     private Long budgetId;
 
 }

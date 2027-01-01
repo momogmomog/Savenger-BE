@@ -14,4 +14,6 @@ public class TransferTransactionDto {
     private TransactionDtoSimple sourceTransaction;
 
     private TransactionDtoSimple receiverTransaction;
+
+    private Boolean canRevert;
 }

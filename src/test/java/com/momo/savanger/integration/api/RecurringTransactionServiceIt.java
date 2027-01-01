@@ -220,6 +220,7 @@ public class RecurringTransactionServiceIt {
 
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testPay_validPayload_shouldCreateTransaction() {
 
         RecurringTransaction recurringTransaction = this.recurringTransactionExecutionService.payPrepayment(
@@ -302,6 +303,7 @@ public class RecurringTransactionServiceIt {
 
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testExecute_validPayload_shouldCreateTransactionWithRecurringTransactionId() {
         CreateRecurringTransactionDto createDto = new CreateRecurringTransactionDto();
         createDto.setBudgetId(1001L);
@@ -349,6 +351,7 @@ public class RecurringTransactionServiceIt {
 
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testExecute_withPrepaymentAttached_shouldApplyOverrideAndUpdatePrepayment() {
         CreateTransactionDto overrideDto = new CreateTransactionDto();
         overrideDto.setBudgetId(1001L);
@@ -592,9 +595,9 @@ public class RecurringTransactionServiceIt {
 
         RecurringTransaction debtRTransaction = this.rTransactionService.create(createDto);
 
-        // User 2 is participant on budget 1001, but not permitted on lender budget 1002
+        // User 2 is participant on budget 1001 (Viewer), not permitted on lender budget 1002
         AssertUtil.assertApiException(
-                ApiErrorCode.ERR_0013,
+                ApiErrorCode.ERR_0025,
                 () -> this.recurringTransactionExecutionService.execute(
                         debtRTransaction.getId(),
                         null

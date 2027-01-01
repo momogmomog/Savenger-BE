@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.momo.savanger.api.debt.Debt;
 import com.momo.savanger.api.debt.DebtService;
+import com.momo.savanger.api.budget.permission.BudgetPermission;
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
 import com.momo.savanger.api.prepayment.CreatePrepaymentDto;
 import com.momo.savanger.api.prepayment.Prepayment;
 import com.momo.savanger.api.prepayment.PrepaymentService;
@@ -77,6 +79,9 @@ public class RecurringTransactionControllerIt extends BaseControllerIt {
 
     @Autowired
     private TransactionRepository transactionRepository;
+
+    @Autowired
+    private BudgetPermissionService budgetPermissionService;
 
     @Autowired
     private RecurringTransactionController recurringTransactionController;
@@ -156,14 +161,14 @@ public class RecurringTransactionControllerIt extends BaseControllerIt {
         rTransactionDto.setType(TransactionType.EXPENSE);
         rTransactionDto.setRecurringRule("FRE=DAILY;INTERVAL=1");
         rTransactionDto.setAmount(BigDecimal.valueOf(-20));
-        rTransactionDto.setBudgetId(101L);
+        rTransactionDto.setBudgetId(1001L);
         rTransactionDto.setIncludeInBalance(false);
         rTransactionDto.setAutoExecute(false);
 
         super.post(Endpoints.PREPAYMENTS,
                 prepaymentDto,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(6)),
+                jsonPath("fieldErrors.length()", is(5)),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"recurringTransaction.recurringRule\" && @.constraintName == \"RRule\")]").exists(),
                 jsonPath(
@@ -173,9 +178,7 @@ public class RecurringTransactionControllerIt extends BaseControllerIt {
                 jsonPath(
                         "fieldErrors.[?(@.field == \"recurringTransaction.budgetId\" && @.constraintName == \"ValidPrepaymentDto\")]").exists(),
                 jsonPath(
-                        "fieldErrors.[?(@.field == \"amount\" && @.constraintName == \"IsBudgetBalanceBigger\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"recurringTransaction.budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                        "fieldErrors.[?(@.field == \"amount\" && @.constraintName == \"IsBudgetBalanceBigger\")]").exists()
         );
     }
 
@@ -192,12 +195,8 @@ public class RecurringTransactionControllerIt extends BaseControllerIt {
 
         super.post(Endpoints.PREPAYMENTS,
                 prepaymentDto,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && "
-                                + "@.constraintName == \"CanAccessBudget\")]").exists()
-
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
 
     }
@@ -227,13 +226,8 @@ public class RecurringTransactionControllerIt extends BaseControllerIt {
 
         super.post("/prepayments/pay/9001",
                 null,
-                HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(1)),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"rTransactionId\" && "
-                                + "@.constraintName == \"ValidRecurringTransaction\" &&"
-                                + "@.message == \"Access denied\")]").exists()
-
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 
@@ -288,6 +282,13 @@ public class RecurringTransactionControllerIt extends BaseControllerIt {
                 createDto
         );
 
+        this.budgetPermissionService.saveParticipantPermissions(
+                1001L,
+                2L,
+                java.util.Set.of(BudgetPermission.EXECUTE_RECURRING_TRANSACTIONS),
+                java.util.Set.of()
+        );
+
         CreateTransactionDto overridesDto = new CreateTransactionDto();
         overridesDto.setBudgetId(1001L);
         overridesDto.setAmount(BigDecimal.TEN);
@@ -325,6 +326,12 @@ public class RecurringTransactionControllerIt extends BaseControllerIt {
     @WithLocalMockedUser(username = Constants.SECOND_USER_USERNAME)
     public void execute_withPrepaymentAttached_shouldApplyOverridesAndUpdatePrepayment()
             throws Exception {
+        this.budgetPermissionService.saveParticipantPermissions(
+                1001L,
+                2L,
+                java.util.Set.of(BudgetPermission.PAY_PREPAYMENTS),
+                java.util.Set.of()
+        );
 
         CreateTransactionDto overridesDto = new CreateTransactionDto();
         overridesDto.setBudgetId(1001L);
@@ -619,8 +626,8 @@ public class RecurringTransactionControllerIt extends BaseControllerIt {
         super.post(
                 "/recurring-transactions/" + debtRTransaction.getId() + "/execute",
                 overridesDto,
-                HttpStatus.NOT_FOUND,
-                jsonPath("$.errorCode", is("ERR_0013"))
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 }

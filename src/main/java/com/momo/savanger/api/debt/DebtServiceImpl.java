@@ -2,6 +2,8 @@ package com.momo.savanger.api.debt;
 
 import com.momo.savanger.api.budget.BudgetService;
 import com.momo.savanger.api.budget.dto.BudgetStatistics;
+import com.momo.savanger.api.budget.permission.BudgetPermission;
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
 import com.momo.savanger.api.transaction.TransactionService;
 import com.momo.savanger.api.transaction.dto.CreateTransactionDto;
 import com.momo.savanger.api.transaction.recurring.RecurringTransaction;
@@ -30,6 +32,8 @@ public class DebtServiceImpl implements DebtService {
     private final TransactionService transactionService;
 
     private final BudgetService budgetService;
+
+    private final BudgetPermissionService budgetPermissionService;
 
     @Override
     public Debt findById(Long id) {
@@ -87,9 +91,17 @@ public class DebtServiceImpl implements DebtService {
 
         final Debt debt = this.findById(id);
 
-        if (!this.isPermitted(debt)) {
-            throw ApiException.with(ApiErrorCode.ERR_0013);
-        }
+        final User user = SecurityUtils.getCurrentUser();
+        this.budgetPermissionService.requirePermission(
+                user,
+                debt.getReceiverBudgetId(),
+                BudgetPermission.PAY_DEBTS
+        );
+        this.budgetPermissionService.requirePermission(
+                user,
+                debt.getLenderBudgetId(),
+                BudgetPermission.PAY_DEBTS
+        );
 
         final BudgetStatistics receiverBudget = budgetService.getStatistics(
                 debt.getReceiverBudgetId());
@@ -128,8 +140,17 @@ public class DebtServiceImpl implements DebtService {
     private Boolean isPermitted(Debt debt) {
         final User user = SecurityUtils.getCurrentUser();
 
-        return budgetService.isUserPermitted(user, debt.getReceiverBudgetId()) &&
-                budgetService.isUserPermitted(user, debt.getLenderBudgetId());
+        return this.budgetPermissionService.hasPermission(
+                user,
+                debt.getReceiverBudgetId(),
+                BudgetPermission.PAY_DEBTS,
+                true
+        ) && this.budgetPermissionService.hasPermission(
+                user,
+                debt.getLenderBudgetId(),
+                BudgetPermission.PAY_DEBTS,
+                true
+        );
     }
 
     @Override
@@ -168,8 +189,7 @@ public class DebtServiceImpl implements DebtService {
                 .and(DebtSpecifications.lenderNameContains(query.getLenderName()))
                 .and(DebtSpecifications.budgetIdIn(query.getBudgetIds()))
                 .and(DebtSpecifications.betweenAmount(query.getAmount()))
-                .and(DebtSpecifications.canAccessReceiverBudget(userId))
-                .and(DebtSpecifications.canAccessLenderBudget(userId));
+                .and(DebtSpecifications.canAccessAtLeastOneBudget(userId));
 
         return this.debtRepository.findAll(
                 specification,

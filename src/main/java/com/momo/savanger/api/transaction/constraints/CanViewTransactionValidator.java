@@ -1,5 +1,8 @@
 package com.momo.savanger.api.transaction.constraints;
 
+import com.momo.savanger.api.budget.permission.BudgetPermission;
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
+import com.momo.savanger.api.transaction.Transaction;
 import com.momo.savanger.api.transaction.TransactionService;
 import com.momo.savanger.api.util.SecurityUtils;
 import jakarta.validation.ConstraintValidator;
@@ -14,6 +17,8 @@ public class CanViewTransactionValidator implements
 
     private final TransactionService transactionService;
 
+    private final BudgetPermissionService budgetPermissionService;
+
     @Override
     public boolean isValid(Long id,
             ConstraintValidatorContext constraintValidatorContext) {
@@ -21,10 +26,14 @@ public class CanViewTransactionValidator implements
             return true;
         }
 
-        return this.transactionService.canViewTransaction(
-                id,
-                SecurityUtils.getCurrentUser().getId()
+        final Transaction transaction = this.transactionService.findById(id);
+        this.budgetPermissionService.requirePermission(
+                SecurityUtils.getCurrentUser(),
+                transaction.getBudgetId(),
+                BudgetPermission.VIEW_BUDGET,
+                false
         );
+        return true;
     }
 
     @Override

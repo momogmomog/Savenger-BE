@@ -1,5 +1,6 @@
 package com.momo.savanger.web;
 
+import com.momo.savanger.api.budget.permission.BudgetPermission;
 import com.momo.savanger.api.category.CategoryDto;
 import com.momo.savanger.api.category.CategoryMapper;
 import com.momo.savanger.api.category.CategoryQuery;
@@ -43,7 +44,9 @@ public class CategoryController {
 
     @PutMapping(Endpoints.CATEGORY)
     public CategoryDto update(
-            @PathVariable("id") @CanAccessCategory Long id,
+            @PathVariable("id") @CanAccessCategory(
+                    permission = BudgetPermission.MANAGE_CATEGORIES
+            ) Long id,
             @Valid @RequestBody UpdateCategoryDto categoryDto) {
         return this.categoryMapper.toCategoryDto(this.categoryService.update(id, categoryDto));
     }

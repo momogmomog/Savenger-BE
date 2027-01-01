@@ -42,6 +42,8 @@ import com.momo.savanger.error.ApiException;
 import com.momo.savanger.integration.web.Constants;
 import com.momo.savanger.integration.web.WithLocalMockedUser;
 import com.momo.savanger.util.AssertUtil;
+import com.momo.savanger.integration.web.Constants;
+import com.momo.savanger.integration.web.WithLocalMockedUser;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -318,66 +320,70 @@ public class TransactionServiceIt {
 
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testEditTransaction_validPayloadWithTags_shouldEditTransaction() {
-        Transaction before = this.transactionService.findById(1001L);
+        Transaction before = this.transactionService.findById(1003L);
         assertEquals(before.getType(), TransactionType.INCOME);
 
         EditTransactionDto dto = new EditTransactionDto();
         dto.setType(TransactionType.EXPENSE);
         dto.setAmount(BigDecimal.valueOf(254.99));
         dto.setComment("Kupih si vafli");
-        dto.setCategoryId(1002L);
+        dto.setCategoryId(1001L);
         dto.setDateCreated(LocalDateTime.now());
-        dto.setBudgetId(1002L);
-        dto.setTagIds(List.of(1002L));
+        dto.setBudgetId(1001L);
+        dto.setTagIds(List.of(1001L));
 
-        Transaction transaction = this.transactionService.edit(1001L, dto);
+        Transaction transaction = this.transactionService.edit(1003L, dto);
 
         assertEquals(TransactionType.EXPENSE, transaction.getType());
         assertEquals(BigDecimal.valueOf(254.99), transaction.getAmount());
         assertEquals("Kupih si vafli", transaction.getComment());
-        assertEquals(1002L, transaction.getBudgetId());
-        assertEquals(1002L, transaction.getCategoryId());
+        assertEquals(1001L, transaction.getBudgetId());
+        assertEquals(1001L, transaction.getCategoryId());
         assertEquals(1, transaction.getTags().size());
-        assertThat(List.of(1002L))
+        assertThat(List.of(1001L))
                 .hasSameElementsAs(
                         transaction.getTags().stream().map(Tag::getId).toList()
                 );
     }
+
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testEditTransaction_validPayloadWithEmptyTags_shouldEditTransaction() {
-        Transaction before = this.transactionService.findById(1001L);
+        Transaction before = this.transactionService.findById(1003L);
         assertEquals(before.getType(), TransactionType.INCOME);
 
         EditTransactionDto dto = new EditTransactionDto();
         dto.setType(TransactionType.EXPENSE);
         dto.setAmount(BigDecimal.valueOf(254.99));
         dto.setComment("Kupih si vafli");
-        dto.setCategoryId(1002L);
+        dto.setCategoryId(1001L);
         dto.setDateCreated(LocalDateTime.now());
-        dto.setBudgetId(1002L);
+        dto.setBudgetId(1001L);
         dto.setTagIds(null);
 
-        Transaction transaction = this.transactionService.edit(1001L, dto);
+        Transaction transaction = this.transactionService.edit(1003L, dto);
 
         assertEquals(TransactionType.EXPENSE, transaction.getType());
         assertEquals(BigDecimal.valueOf(254.99), transaction.getAmount());
         assertEquals("Kupih si vafli", transaction.getComment());
-        assertEquals(1002L, transaction.getBudgetId());
-        assertEquals(1002L, transaction.getCategoryId());
+        assertEquals(1001L, transaction.getBudgetId());
+        assertEquals(1001L, transaction.getCategoryId());
         assertEquals(0, transaction.getTags().size());
     }
 
     @Test
     @Transactional
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testDeleteTransaction_validId_shouldDeleteTransaction() {
 
         List<Transaction> transactions = this.transactionRepository.findAll();
 
         assertEquals(4, transactions.size());
 
-        this.transactionService.deleteById(1001L);
+        this.transactionService.deleteById(1003L);
 
         transactions = this.transactionRepository.findAll();
 
@@ -407,6 +413,7 @@ public class TransactionServiceIt {
     }
 
     @Test
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testIsTransactionValid() {
 
         //Valid id (owner)

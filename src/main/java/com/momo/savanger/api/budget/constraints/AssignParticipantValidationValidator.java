@@ -53,7 +53,9 @@ public class AssignParticipantValidationValidator implements
                 return this.fail(context, ValidationMessages.OWNER_CANNOT_BE_EDIT);
             }
 
-            boolean isParticipantExist = budget.getParticipants().contains(participant);
+            boolean isParticipantExist = budget.getParticipants() != null
+                    && budget.getParticipants().stream()
+                    .anyMatch(p -> Objects.equals(p.getId(), participant.getId()));
 
             if (!requiredUserAssigned && isParticipantExist) {
                 return this.fail(context, ValidationMessages.ALREADY_PARTICIPANT);

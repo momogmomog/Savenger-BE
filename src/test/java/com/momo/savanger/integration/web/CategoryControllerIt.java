@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
+import com.momo.savanger.api.budget.permission.BudgetPermission;
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
 import com.momo.savanger.api.category.Category;
 import com.momo.savanger.api.category.CategoryQuery;
 import com.momo.savanger.api.category.CategoryRepository;
@@ -43,6 +45,9 @@ public class CategoryControllerIt extends BaseControllerIt {
     @Autowired
     private CategoryRepository categoryRepository;
 
+    @Autowired
+    private BudgetPermissionService budgetPermissionService;
+
     @Test
     @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testCreate_validPayloadWithLoggedOwner_shouldSaveCategory() throws Exception {
@@ -65,6 +70,12 @@ public class CategoryControllerIt extends BaseControllerIt {
     @Test
     @WithLocalMockedUser(username = Constants.SECOND_USER_USERNAME)
     public void testCreate_validPayloadWithLoggedParticipant_shouldSaveCategory() throws Exception {
+        this.budgetPermissionService.saveParticipantPermissions(
+                1001L,
+                2L,
+                java.util.Set.of(BudgetPermission.MANAGE_CATEGORIES),
+                java.util.Set.of()
+        );
 
         CreateCategoryDto categoryDto = new CreateCategoryDto();
         categoryDto.setCategoryName("Test");
@@ -113,7 +124,7 @@ public class CategoryControllerIt extends BaseControllerIt {
     }
 
     @Test
-    @WithLocalMockedUser(username = Constants.THIRD_USER_USERNAME)
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testCreate_InvalidPayload() throws Exception {
         CreateCategoryDto categoryDto = new CreateCategoryDto();
         categoryDto.setCategoryName("");
@@ -124,19 +135,17 @@ public class CategoryControllerIt extends BaseControllerIt {
                 Endpoints.CATEGORIES,
                 categoryDto,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(3)),
+                jsonPath("fieldErrors.length()", is(2)),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"budgetCap\" && @.constraintName == \"MinValueZero\")]").exists(),
                 jsonPath(
-                        "fieldErrors.[?(@.field == \"categoryName\" && @.constraintName == \"LengthName\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                        "fieldErrors.[?(@.field == \"categoryName\" && @.constraintName == \"LengthName\")]").exists()
         );
 
     }
 
     @Test
-    @WithLocalMockedUser(username = Constants.THIRD_USER_USERNAME)
+    @WithLocalMockedUser(username = Constants.FIRST_USER_USERNAME)
     public void testCreate_zeroBudgetCap() throws Exception {
         CreateCategoryDto categoryDto = new CreateCategoryDto();
         categoryDto.setCategoryName("");
@@ -147,11 +156,9 @@ public class CategoryControllerIt extends BaseControllerIt {
                 Endpoints.CATEGORIES,
                 categoryDto,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(2)),
+                jsonPath("fieldErrors.length()", is(1)),
                 jsonPath(
-                        "fieldErrors.[?(@.field == \"categoryName\" && @.constraintName == \"LengthName\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                        "fieldErrors.[?(@.field == \"categoryName\" && @.constraintName == \"LengthName\")]").exists()
         );
 
     }
@@ -205,18 +212,16 @@ public class CategoryControllerIt extends BaseControllerIt {
 
         query.setPage(pageQuery);
         query.setSort(sortQuery);
-        query.setBudgetId(1007L);
+        query.setBudgetId(1001L);
 
         super.post(Endpoints.TRANSACTIONS_SEARCH,
                 query,
                 HttpStatus.BAD_REQUEST,
-                jsonPath("fieldErrors.length()", is(3)),
+                jsonPath("fieldErrors.length()", is(2)),
                 jsonPath(
                         "fieldErrors.[?(@.field == \"page.pageNumber\" && @.constraintName == \"Min\")]").exists(),
                 jsonPath(
-                        "fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists(),
-                jsonPath(
-                        "fieldErrors.[?(@.field == \"budgetId\" && @.constraintName == \"CanAccessBudget\")]").exists()
+                        "fieldErrors.[?(@.field == \"page.pageSize\" && @.constraintName == \"Min\")]").exists()
         );
 
         pageQuery.setPageNumber(0);
@@ -259,7 +264,7 @@ public class CategoryControllerIt extends BaseControllerIt {
 
     @Test
     @WithLocalMockedUser(username = Constants.THIRD_USER_USERNAME)
-    public void testUpdateCategory_unauthorizedUser_shouldReturnBadRequest() throws Exception {
+    public void testUpdateCategory_unauthorizedUser_shouldReturnForbidden() throws Exception {
         UpdateCategoryDto updateDto = new UpdateCategoryDto();
         updateDto.setCategoryName("Unauthorized");
         updateDto.setActive(false);
@@ -268,9 +273,8 @@ public class CategoryControllerIt extends BaseControllerIt {
         super.put(
                 Endpoints.CATEGORY,
                 updateDto,
-                HttpStatus.BAD_REQUEST,
-                jsonPath(
-                        "fieldErrors.[?(@.constraintName == \"CanAccessCategory\")]").exists()
+                HttpStatus.FORBIDDEN,
+                jsonPath("$.errorCode", is("ERR_0025"))
         );
     }
 }

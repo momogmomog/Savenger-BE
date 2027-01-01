@@ -1,7 +1,7 @@
 package com.momo.savanger.api.transaction.recurring.constraints;
 
-
-import com.momo.savanger.api.budget.BudgetService;
+import com.momo.savanger.api.budget.permission.BudgetPermission;
+import com.momo.savanger.api.budget.permission.BudgetPermissionService;
 import com.momo.savanger.api.transaction.recurring.RecurringTransaction;
 import com.momo.savanger.api.transaction.recurring.RecurringTransactionService;
 import com.momo.savanger.api.user.User;
@@ -20,16 +20,18 @@ public class ValidRecurringTransactionValidator implements
 
     private final RecurringTransactionService recurringTransactionService;
 
-    private final BudgetService budgetService;
+    private final BudgetPermissionService budgetPermissionService;
+
+    private BudgetPermission permission;
 
     @Override
     public void initialize(ValidRecurringTransaction constraintAnnotation) {
+        this.permission = constraintAnnotation.permission();
         ConstraintValidator.super.initialize(constraintAnnotation);
     }
 
     @Override
     public boolean isValid(Long id, ConstraintValidatorContext constraintValidatorContext) {
-
         final RecurringTransaction rTransaction = this.recurringTransactionService.findByIdIfExists(
                         id)
                 .orElse(null);
@@ -40,13 +42,13 @@ public class ValidRecurringTransactionValidator implements
         }
 
         final User user = SecurityUtils.getCurrentUser();
-
-        if (!budgetService.isUserPermitted(user, rTransaction.getBudgetId())) {
-            return ValidationUtil.fail(constraintValidatorContext, null,
-                    ValidationMessages.ACCESS_DENIED);
-        }
+        this.budgetPermissionService.requirePermission(
+                user,
+                rTransaction.getBudgetId(),
+                this.permission,
+                true
+        );
 
         return true;
-
     }
 }

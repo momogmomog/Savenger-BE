@@ -77,12 +77,11 @@ public class TransferServiceImpl implements TransferService {
     @Override
     public Page<Transfer> searchTransfers(TransferSearchQuery query) {
 
-        final Long userId = SecurityUtils.getCurrentUser().getId();
         final Specification<Transfer> specification = TransferSpecifications
                 .sourceBudgetIdEquals(query.getSourceBudgetId())
                 .and(TransferSpecifications.receivedBudgetIdIn(query.getReceiverBudgetIds()))
                 .and(TransferSpecifications.isActive(query.getActive()))
-                .and(TransferSpecifications.canAccessReceiverBudget(userId));
+                .and(TransferSpecifications.receiverBudgetIsActive());
 
         final Page<Transfer> transfers = this.transferRepository.findAll(specification,
                 query.getPage(),

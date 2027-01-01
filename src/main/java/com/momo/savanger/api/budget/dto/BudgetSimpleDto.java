@@ -1,5 +1,6 @@
 package com.momo.savanger.api.budget.dto;
 
+import com.momo.savanger.api.budget.permission.dto.BudgetAccessDto;
 import com.momo.savanger.converter.DateTimeConverter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -29,4 +30,16 @@ public class BudgetSimpleDto {
     private Boolean autoRevise;
 
     private Long ownerId;
+
+    private Boolean accessible = true;
+
+    private BudgetAccessDto currentUserAccess;
+
+    public static BudgetSimpleDto sanitized(Long id, String budgetName) {
+        final BudgetSimpleDto dto = new BudgetSimpleDto();
+        dto.setId(id);
+        dto.setBudgetName(budgetName);
+        dto.setAccessible(false);
+        return dto;
+    }
 }
