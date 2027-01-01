@@ -324,12 +324,7 @@ public class BudgetServiceImpl implements BudgetService {
         );
 
         statisticDto.setRealBalance(
-                budget.getBalance()
-                        .add(earnings)
-                        .subtract(expenses)
-                        .add(debtReceivedSum)
-                        .subtract(debtLendedSum)
-                        .subtract(prepaymentsAmount)
+                 statisticDto.calculateRealBalance()
         );
 
         // Equivalent to initial balance + earnings - expenses, but taken from real balance, further calculations are required.

@@ -1,7 +1,10 @@
 package com.momo.savanger.unit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import com.momo.savanger.api.budget.Budget;
@@ -52,7 +55,7 @@ public class BudgetStatisticsTest {
         testBudget.setBudgetCap(BigDecimal.valueOf(1000));
         testBudget.setActive(true);
 
-        when(budgetRepository.findById(1L)).thenReturn(Optional.of(testBudget));
+        lenient().when(budgetRepository.findById(1L)).thenReturn(Optional.of(testBudget));
     }
 
     @Test
@@ -271,5 +274,68 @@ public class BudgetStatisticsTest {
         assertEquals(BigDecimal.valueOf(230), stats.getPrepaymentsAmount());
         assertEquals(BigDecimal.valueOf(520), stats.getRealBalance());
         assertEquals(BigDecimal.valueOf(800), stats.getBalance());
+    }
+
+    @Test
+    public void testIsRealBalanceNonNegative_negativeBalanceWithReceivedDebt_positiveRealBalance() {
+        BudgetStatistics stats = new BudgetStatistics();
+        stats.setBalance(new BigDecimal("-15511.13"));
+        stats.setDebtReceivedAmount(new BigDecimal("15871.39"));
+        stats.setDebtLendedAmount(BigDecimal.ZERO);
+        stats.setPrepaymentsAmount(BigDecimal.ZERO);
+        stats.setRealBalance(stats.calculateRealBalance());
+
+        assertEquals(new BigDecimal("360.26"), stats.getRealBalance());
+        assertTrue(stats.isRealBalanceNonNegative(new BigDecimal("-15511.13")));
+        assertTrue(stats.isRealBalanceNonNegative(null));
+        assertEquals(BigDecimal.ZERO.setScale(2),
+                stats.calculateResultingRealBalance(new BigDecimal("-15871.39")));
+        assertTrue(stats.isRealBalanceNonNegative(new BigDecimal("-15871.39")));
+        assertFalse(stats.isRealBalanceNonNegative(new BigDecimal("-15871.40")));
+    }
+
+    @Test
+    public void testIsRealBalanceNonNegative_positiveBalanceWithLentDebtAndPrepayments() {
+        BudgetStatistics stats = new BudgetStatistics();
+        stats.setBalance(new BigDecimal("100.00"));
+        stats.setDebtReceivedAmount(BigDecimal.ZERO);
+        stats.setDebtLendedAmount(new BigDecimal("60.00"));
+        stats.setPrepaymentsAmount(new BigDecimal("50.00"));
+        stats.setRealBalance(stats.calculateRealBalance());
+
+        assertEquals(new BigDecimal("-10.00"), stats.getRealBalance());
+        assertFalse(stats.isRealBalanceNonNegative(null));
+        assertFalse(stats.isRealBalanceNonNegative(new BigDecimal("100.00")));
+        assertFalse(stats.isRealBalanceNonNegative(new BigDecimal("109.99")));
+        assertTrue(stats.isRealBalanceNonNegative(new BigDecimal("110.00")));
+        assertTrue(stats.isRealBalanceNonNegative(new BigDecimal("125.00")));
+    }
+
+    @Test
+    public void testIsRealBalanceNonNegative_mixedDebtsAndPrepayments() {
+        BudgetStatistics stats = new BudgetStatistics();
+        stats.setBalance(new BigDecimal("-50.00"));
+        stats.setDebtReceivedAmount(new BigDecimal("200.00"));
+        stats.setDebtLendedAmount(new BigDecimal("50.00"));
+        stats.setPrepaymentsAmount(new BigDecimal("30.00"));
+        stats.setRealBalance(stats.calculateRealBalance());
+
+        // Net domain offset is +200 - 50 - 30 = +120
+        assertEquals(new BigDecimal("70.00"), stats.getRealBalance());
+        assertTrue(stats.isRealBalanceNonNegative(new BigDecimal("-120.00")));
+        assertFalse(stats.isRealBalanceNonNegative(new BigDecimal("-120.01")));
+        assertTrue(stats.isRealBalanceNonNegative(new BigDecimal("-50.00")));
+        assertTrue(stats.isRealBalanceNonNegative(null));
+    }
+
+    @Test
+    public void testCalculateRealBalanceFor_nullFieldsHandledAsZero() {
+        BudgetStatistics stats = new BudgetStatistics();
+
+        assertEquals(BigDecimal.ZERO, stats.calculateRealBalanceFor(null));
+        assertEquals(BigDecimal.ZERO, stats.calculateResultingRealBalance(null));
+        assertTrue(stats.isRealBalanceNonNegative(null));
+        assertFalse(stats.isRealBalanceNonNegative(new BigDecimal("-0.01")));
+        assertTrue(stats.isRealBalanceNonNegative(BigDecimal.ZERO));
     }
 }
